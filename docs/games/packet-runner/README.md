@@ -10,6 +10,8 @@ Endless arcade subnetting trainer. Single file runtime at `public/play/packet-ru
 
 ## Global leaderboard (enabled)
 
+All web games share this endpoint; see `docs/leaderboards.md`.
+
 - Endpoint: `functions/api/arcade/scores.js` (Pages Function), `GET ?mode=endless` top 10, `POST` a score.
 - D1 binding `DB`: production `openloopapps-arcade`, preview `openloopapps-arcade-preview` (set on the Pages project).
 - Schema: `migrations/0001_arcade_scores.sql` (already applied to both databases).

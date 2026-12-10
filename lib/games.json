@@ -8,6 +8,7 @@
     "controls": ["Tap to cast and hook", "Hold to reel, ease off when tension spikes", "Space / Enter on keyboard"],
     "frame": "portrait",
     "accent": "#38bdf8",
+    "leaderboard": { "mode": "reelloop", "label": "Heaviest catch", "format": "lb100" },
     "platforms": { "web": true }
   },
   {
@@ -19,6 +20,7 @@
     "controls": ["Tap the button or press any key", "Upgrade between runs"],
     "frame": "portrait",
     "accent": "#00f0ff",
+    "leaderboard": { "mode": "tap-escape-speedrun", "label": "Sectors cleared" },
     "platforms": { "web": true, "android": "coming-soon" }
   },
   {
@@ -30,6 +32,7 @@
     "controls": ["Tap the note pads", "Enter to start, R to replay"],
     "frame": "portrait",
     "accent": "#818cf8",
+    "leaderboard": { "mode": "echokeys", "label": "Score" },
     "platforms": { "web": true }
   },
   {
@@ -41,6 +44,7 @@
     "controls": ["Tap the matching note"],
     "frame": "portrait",
     "accent": "#6366f1",
+    "leaderboard": { "mode": "echokeys-scaletrainer", "label": "Score" },
     "platforms": { "web": true }
   },
   {
@@ -52,6 +56,7 @@
     "controls": ["Tap ingredients to build the order"],
     "frame": "portrait",
     "accent": "#f87171",
+    "leaderboard": { "mode": "pixel-diner", "label": "Score" },
     "platforms": { "web": true }
   },
   {
@@ -63,6 +68,7 @@
     "controls": ["Tap or click to flap", "Space / Up to flap, P to pause, R to restart"],
     "frame": "portrait",
     "accent": "#fbbf24",
+    "leaderboard": { "mode": "flappy-bird", "label": "Score" },
     "platforms": { "web": true }
   },
   {
@@ -74,6 +80,7 @@
     "controls": ["Tap the correct answer", "Keys 1-4 on keyboard, Enter to start"],
     "frame": "portrait",
     "accent": "#2ef2ff",
+    "leaderboard": { "mode": "endless", "label": "Score" },
     "platforms": { "web": true }
   },
   {

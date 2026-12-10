@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Seo from "../../components/Seo";
 import GameEmbed from "../../components/GameEmbed";
+import Leaderboard from "../../components/Leaderboard";
 import AdSlot from "../../components/ads/AdSlot";
 import { ALL_GAMES, getGameBySlug, getPrevNext, playPath } from "../../lib/games";
 import { SITE, absoluteUrl } from "../../lib/site";
@@ -63,6 +64,8 @@ export default function GamePage({ game, prev, next }) {
           <p className="muted">The Play Store link will appear here at launch.</p>
         </section>
       )}
+
+      {web && game.leaderboard ? <Leaderboard board={game.leaderboard} /> : null}
 
       <section className="about">
         <div>

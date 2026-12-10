@@ -320,6 +320,7 @@ function advance() {
 
     // Natural break between levels; the next level starts after the timeout
     if (window.OLAds) window.OLAds.gameBreak("level_end");
+    if (window.OLBoard) window.OLBoard.offer({ game: "echokeys-scaletrainer", score: state.score });
 
     setTimeout(() => {
       state.questionNumber = 1;

@@ -231,6 +231,7 @@
     gameOverScreen.classList.add("active");
     // Natural break on the game-over screen
     if (window.OLAds) window.OLAds.gameBreak("game_over");
+    if (window.OLBoard) window.OLBoard.offer({ game: "pixel-diner", score: gameState.score });
   }
 
   function tick() {

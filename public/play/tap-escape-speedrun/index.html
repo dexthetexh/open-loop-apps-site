@@ -368,6 +368,7 @@
     }
   </style>
   <script src="/ads/games.js" defer></script>
+  <script src="/arcade/board.js" defer></script>
 </head>
 <body>
   <div id="game">
@@ -696,6 +697,8 @@
       updateUI();
       // Natural break: between runs, never during one
       if (window.OLAds) OLAds.gameBreak(won ? 'run_won' : 'run_lost');
+      // Board metric: sectors cleared (level already advanced on a win)
+      if (won && window.OLBoard) OLBoard.offer({ game: 'tap-escape-speedrun', score: gameState.level - 1 });
     }
 
     function stopRun() {
