@@ -66,6 +66,17 @@
     "platforms": { "web": true }
   },
   {
+    "slug": "packet-runner",
+    "title": "Packet Runner",
+    "tagline": "Endless arcade subnetting: beat the fuse.",
+    "description": "Tap the right subnet mask, CIDR prefix, wildcard mask, network ID, broadcast address or host count before the fuse burns down. Build combos, guard your TTL and push the level as the masks get harder.",
+    "genre": "Arcade",
+    "controls": ["Tap the correct answer", "Keys 1-4 on keyboard, Enter to start"],
+    "frame": "portrait",
+    "accent": "#2ef2ff",
+    "platforms": { "web": true }
+  },
+  {
     "slug": "idle-cyber-defense",
     "title": "Idle Cyber Defense",
     "tagline": "Idle network defense for Android.",

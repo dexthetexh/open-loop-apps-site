@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Packet Runner · Open Loop Apps</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="application-name" content="Packet Runner (Open Loop Apps)">
+<meta name="author" content="Open Loop Apps">
+<meta name="description" content="Endless arcade subnetting: tap the right mask, prefix, wildcard, network ID or broadcast before the fuse burns down.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#05060f">
+<link rel="preload" href="fonts/orbitron-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/jetbrains-mono-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Self-hosted fonts (SIL OFL, see fonts/OFL-*.txt) */
+@font-face{font-family:Orbitron;font-weight:500;font-display:swap;src:url(fonts/orbitron-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Orbitron;font-weight:800;font-display:swap;src:url(fonts/orbitron-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-weight:500;font-display:swap;src:url(fonts/jetbrains-mono-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-weight:700;font-display:swap;src:url(fonts/jetbrains-mono-latin-700-normal.woff2) format("woff2")}
+</style>
+<style>
+/* VOICE: arcade cabinet, fast and loud but readable
+   IDEA: an 80s vector cabinet: a glowing grid floor, a timer fuse, packets as lives
+   PICTURE: the question and four answers are the screen; ghost sprite on misses
+   COLOUR and TYPE: black glass, cyan lines, magenta ghosts, a green-to-red fuse; Orbitron + JetBrains Mono
+   LAYOUT: one centered column, HUD, fuse, prompt, 2x2 answers; stacks fine at 360px */
+:root{color-scheme:light dark;--bg:light-dark(#eef2fa,#05060f);--ink:light-dark(#0b1020,#e8fbff);--dim:light-dark(#56607a,#7f8db0);--cy:light-dark(#006f9e,#2ef2ff);--mg:light-dark(#b8128f,#ff3df0);--ok:light-dark(#08864a,#39ff88);--warn:light-dark(#a86f00,#ffd23f);--bad:light-dark(#cc1d38,#ff3b5c);--panel:light-dark(#ffffffd9,#0a0e22d9);--line:light-dark(#c9d3e6,#16204a);--glow:light-dark(transparent,#2ef2ff99)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100dvh;color:var(--ink);font:16px/1.5 "JetBrains Mono",ui-monospace,monospace;overflow-x:clip;background:linear-gradient(transparent 55%,color-mix(in srgb,var(--cy) 10%,transparent)),repeating-linear-gradient(0deg,var(--line) 0 1px,transparent 1px 44px),repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 44px),var(--bg)}
+h1,h2,.hud b,.btn,.ask{font-family:Orbitron,system-ui,sans-serif}
+.wrap{max-width:580px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px 24px;min-height:100dvh;display:flex;flex-direction:column;gap:14px}
+.btn{font-size:16px;font-weight:800;min-height:48px;padding:10px 22px;border-radius:10px;border:2px solid var(--cy);background:transparent;color:var(--cy);cursor:pointer;box-shadow:0 0 14px var(--glow),inset 0 0 10px var(--glow)}
+.btn:focus-visible,.ans:focus-visible,input:focus-visible{outline:3px solid var(--mg);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="g" viewBox="0 0 40 44"><path d="M4 42V18A16 16 0 0 1 36 18V42L30.7 36.5L25.3 42L20 36.5L14.7 42L9.3 36.5Z" fill="color-mix(in srgb,var(--mg) 30%,transparent)" stroke="var(--mg)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="14" cy="19" r="4.5" fill="var(--ink)"/><circle cx="26" cy="19" r="4.5" fill="var(--ink)"/><circle cx="15.5" cy="20" r="2" fill="var(--bad)"/><circle cx="27.5" cy="20" r="2" fill="var(--bad)"/></symbol></svg>
+
+<div class="wrap">
+<style>
+.title{text-align:center;padding:clamp(20px,6vh,60px) 0 8px}
+.title h1{margin:0;font-size:clamp(34px,10vw,52px);line-height:1.05;font-weight:800;color:var(--cy);text-shadow:0 0 18px var(--glow);text-wrap:balance}
+.title p{margin:8px 0 0;color:var(--dim)}
+.rules{list-style:none;padding:0;margin:18px auto;max-width:420px;display:grid;gap:8px}
+.rules li{padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.rules b{color:var(--mg)}
+.cta{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.board{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:18px}
+.board h2{margin:0 0 8px;font-size:16px;color:var(--mg)}
+.board ol{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+.board li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:8px}
+.board li span:last-child{text-align:right;font-weight:700;color:var(--cy)}
+.board small{display:block;color:var(--dim);margin-top:8px;font-size:13px}
+</style>
+<section id="start">
+  <div class="title"><h1>Packet Runner</h1><p>Subnetting tier · endless arcade</p></div>
+  <ul class="rules">
+    <li>Tap the right answer before the <b>fuse</b> burns down.</li>
+    <li>Answer in time to keep your <b>combo</b>. Running out of time drops the combo, nothing else.</li>
+    <li>A wrong answer costs <b>1 TTL</b>. At TTL 0 the run is over. Every 15-answer combo refills 1 TTL.</li>
+  </ul>
+  <div class="cta"><button class="btn" id="go">Insert coin</button><button class="btn" id="mute" aria-pressed="false">Sound on</button></div>
+  <div class="board"><h2>High scores</h2><ol id="b1"></ol><small>Scores are saved in this browser only.</small></div>
+</section>
+
+<style>
+.hud{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:8px}
+.hud div:last-child{text-align:right}
+.hud small{display:block;color:var(--dim);font-size:13px}
+.hud b{font-size:clamp(18px,5vw,24px);color:var(--cy);text-shadow:0 0 10px var(--glow)}
+.ttl{display:inline-flex;gap:6px}
+.ttl i{width:16px;height:16px;transform:rotate(45deg);border:2px solid var(--ok);box-shadow:0 0 8px var(--ok)}
+.ttl i.x{border-color:var(--line);box-shadow:none}
+.bar{height:16px;border:2px solid var(--line);border-radius:9px;overflow:hidden;background:var(--panel)}
+#fill{height:100%;width:100%;background:var(--ok);box-shadow:0 0 14px var(--ok)}
+#fill.y{background:var(--warn);box-shadow:0 0 14px var(--warn)}
+#fill.r,#fill.f{background:var(--bad);box-shadow:0 0 14px var(--bad)}
+#fill.f{animation:fl .22s steps(2) infinite}
+@keyframes fl{50%{opacity:.25}}
+.combo{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--dim)}
+.combo b{color:var(--mg);font-family:Orbitron,sans-serif;font-size:16px;min-width:4.5em}
+.pel{display:flex;gap:5px;flex-wrap:wrap}
+.pel i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--line)}
+.pel i.on{background:var(--warn);border-color:var(--warn);box-shadow:0 0 6px var(--warn)}
+.card{position:relative;text-align:center;padding:clamp(22px,5vh,44px) 12px;border:2px solid var(--cy);border-radius:16px;background:var(--panel);box-shadow:0 0 22px var(--glow),inset 0 0 18px var(--glow)}
+.top{font-size:clamp(24px,8vw,42px);font-weight:700;line-height:1.15;overflow-wrap:anywhere}
+.sub{font-size:clamp(18px,5.5vw,28px);color:var(--dim);font-weight:700}
+.ask{margin-top:12px;font-size:clamp(15px,4vw,18px);font-weight:800;color:var(--mg)}
+.pop{position:absolute;left:50%;top:10px;transform:translateX(-50%);font-family:Orbitron,sans-serif;font-weight:800;color:var(--warn);pointer-events:none;animation:up .9s ease-out forwards;white-space:nowrap}
+@keyframes up{to{transform:translate(-50%,-34px);opacity:0}}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ans{position:relative;min-height:76px;padding:10px 8px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font:700 clamp(15px,4.4vw,20px)/1.2 "JetBrains Mono",monospace;cursor:pointer;overflow:visible}
+.ans kbd{position:absolute;left:8px;top:5px;font-size:13px;color:var(--dim);font-family:inherit}
+.ans:hover:not(:disabled){border-color:var(--cy)}
+.ans.ok{border-color:var(--ok);box-shadow:0 0 16px var(--ok);color:var(--ok)}
+.ans.no{border-color:var(--bad);color:var(--bad)}
+.ans.rv{border-color:var(--ok);border-style:dashed;color:var(--ok)}
+.ans:disabled{cursor:default}
+.ghost{position:absolute;left:50%;top:50%;width:52px;height:58px;margin:-29px 0 0 -26px;filter:drop-shadow(0 0 8px var(--mg));animation:sh .12s linear infinite alternate,gin .25s ease-out}
+@keyframes sh{from{transform:translateX(-4px) rotate(-6deg)}to{transform:translateX(4px) rotate(6deg)}}
+@keyframes gin{from{opacity:0;scale:.3}}
+.msg{min-height:1.5em;text-align:center;color:var(--dim);font-size:14px}
+</style>
+<section id="play" hidden>
+  <div class="hud">
+    <div><small>Score</small><b id="sc">0</b></div>
+    <div style="text-align:center"><small>Level</small><b id="lv">1</b></div>
+    <div><small>TTL</small><span class="ttl" id="ttl"></span></div>
+  </div>
+  <div class="bar" role="progressbar" aria-label="Time left"><div id="fill"></div></div>
+  <div class="combo"><b id="cb">x0</b><span class="pel" id="pel"></span></div>
+  <div class="card" id="card"><div class="top" id="top"></div><div class="sub" id="sub"></div><div class="ask" id="ask"></div></div>
+  <div class="grid" id="grid"></div>
+  <div class="msg" id="msg" aria-live="polite"></div>
+</section>
+
+<style>
+.over{text-align:center;padding-top:clamp(16px,5vh,48px)}
+.over h1{margin:0;font-size:clamp(34px,10vw,50px);color:var(--bad);text-shadow:0 0 18px var(--bad)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}
+.stats div{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--panel)}
+.stats small{display:block;color:var(--dim);font-size:13px}
+.stats b{font-family:Orbitron,sans-serif;font-size:clamp(18px,5vw,24px);color:var(--cy)}
+form{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:6px}
+input{font:700 16px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.1em;width:10.5em;min-height:48px;padding:8px 12px;border-radius:10px;border:2px solid var(--line);background:var(--panel);color:var(--ink)}
+.err{color:var(--bad);font-size:13px;min-height:1.4em}
+</style>
+<section id="over" class="over" hidden>
+  <h1>Game over</h1>
+  <div class="stats"><div><small>Score</small><b id="fs">0</b></div><div><small>Level</small><b id="fl">1</b></div><div><small>Best combo</small><b id="fc">0</b></div></div>
+  <form id="f"><label for="al" class="sr" style="position:absolute;left:-9999px">Alias</label><input id="al" maxlength="8" autocomplete="off" placeholder="ALIAS"><button class="btn">Save score</button></form>
+  <div class="err" id="er"></div>
+  <div class="cta"><button class="btn" id="again">Play again</button></div>
+  <div class="board" style="text-align:left"><h2>High scores</h2><ol id="b2"></ol><small>Scores are saved in this browser only.</small></div>
+</section>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const I2=n=>[n>>>24,(n>>>16)&255,(n>>>8)&255,n&255].join('.');
+const M=c=>c?(0xFFFFFFFF<<(32-c))>>>0:0;
+const W=c=>(~M(c))>>>0;
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function rip(c){
+  const k=c<12?0:c<16?R(0,1):R(0,2);let n;
+  if(k===0)n=(10*16777216)+R(0,255)*65536+R(0,255)*256+R(1,254);
+  else if(k===1)n=(172*16777216)+R(16,31)*65536+R(0,255)*256+R(1,254);
+  else n=(192*16777216)+(168*65536)+R(0,255)*256+R(1,254);
+  return n>>>0;
+}
+function prefixes(L){if(L<=2)return[8,16,24];if(L<=4)return[8,16,24,25,26,27,28,29,30];const a=[];for(let i=9;i<=30;i++)a.push(i);return a}
+function types(L){const t=['c2m','m2c','net'];if(L>=2)t.push('bc','hosts');if(L>=3)t.push('c2w','w2c','netm');return t}
+const near=(c,ds)=>ds.map(d=>c+d).filter(x=>x>=8&&x<=30&&x!==c);
+
+function makeQ(L){
+  const c=pick(prefixes(L)),t=pick(types(L));
+  const ip=rip(c),m=M(c),w=W(c),net=(ip&m)>>>0,bc=(net|w)>>>0,blk=w+1;
+  let top,sub='',ask,ans,cand,fb;
+  switch(t){
+    case'c2m':top='/'+c;ask='Subnet mask?';ans=I2(m);cand=near(c,[-1,1,-2,2,-8,8,4,-4]).map(x=>I2(M(x)));fb=()=>I2(M(R(8,30)));break;
+    case'm2c':top=I2(m);ask='CIDR prefix?';ans='/'+c;cand=near(c,[-1,1,-2,2,-8,8,3]).map(x=>'/'+x);fb=()=>'/'+R(8,30);break;
+    case'c2w':top='/'+c;ask='Wildcard (inverse) mask?';ans=I2(w);cand=[I2(m),...near(c,[-1,1,-2,2,8,-8]).map(x=>I2(W(x)))];fb=()=>I2(W(R(8,30)));break;
+    case'w2c':top=I2(w);ask='Wildcard mask → CIDR?';ans='/'+c;cand=[...near(c,[-1,1,-2,2,8]).map(x=>'/'+x),'/'+(32-c)];fb=()=>'/'+R(8,30);break;
+    case'net':case'netm':
+      top=I2(ip)+(t==='net'?' /'+c:'');sub=t==='netm'?I2(m):'';ask='Network ID?';ans=I2(net);
+      cand=[I2(ip),I2(bc),...near(c,[-1,1,2,-2]).map(x=>I2((ip&M(x))>>>0)),I2((net+blk)>>>0),I2((net-blk)>>>0)];
+      fb=()=>I2((net+R(1,4)*blk)>>>0);break;
+    case'bc':top=I2(ip)+' /'+c;ask='Broadcast address?';ans=I2(bc);
+      cand=[I2(net),I2((bc-1)>>>0),...near(c,[-1,1,2,-2]).map(x=>I2(((ip&M(x))|W(x))>>>0)),I2((bc+blk)>>>0)];
+      fb=()=>I2((bc+R(1,4)*blk)>>>0);break;
+    default:{const h=2**(32-c);top='/'+c;ask='Usable hosts per subnet?';ans=(h-2).toLocaleString('en-US');
+      cand=[h,h/2-2,h*2-2,h-1,h/2,h*4-2].map(n=>n.toLocaleString('en-US'));fb=()=>(2**R(2,24)-2).toLocaleString('en-US')}
+  }
+  const set=[...new Set(cand)].filter(x=>x!==ans);shuf(set);const d=set.slice(0,3);
+  for(let g=0;d.length<3&&g<60;g++){const x=fb();if(x!==ans&&!d.includes(x))d.push(x)}
+  return{top,sub,ask,ans,opts:shuf([ans,...d])};
+}
+
+/* audio */
+let ac=null,muted=false;
+function beep(f,d,type='square',v=.06){if(muted)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+
+/* scores */
+const KEY='packetrunner_scores_v1';
+const BAD=['FUCK','SHIT','CUNT','NIGG','FAG','BITCH','DICK','COCK','PUSSY','SLUT','WHORE','RAPE','NAZI','KKK','HITLER'];
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}}
+function save(a){try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}}
+/* Global board only when the page opts in with <html data-api="/api/arcade/scores">; otherwise scores stay in this browser */
+const API=document.documentElement.dataset.api||'',MODE='endless';let online=false,remoteTop=null;
+async function api(opt){if(!API)return null;const c=new AbortController();const t=setTimeout(()=>c.abort(),4000);
+  try{const r=await fetch(API+(opt?'':'?mode='+MODE),{...(opt||{}),cache:'no-store',signal:c.signal});const j=await r.json().catch(()=>null);return{ok:r.ok,status:r.status,j}}
+  catch(e){return null}finally{clearTimeout(t)}}
+async function refresh(){const r=await api();if(r&&r.ok&&r.j&&Array.isArray(r.j.scores)){online=true;remoteTop=r.j.scores}else{online=false;remoteTop=null}
+  board($('#b1'));board($('#b2'))}
+function board(el){const a=(online?remoteTop:load().sort((x,y)=>y.s-x.s)).slice(0,10);
+  el.innerHTML=a.length?a.map((r,i)=>`<li><span>${i+1}.</span><span>${esc(r.a)}</span><span>${Number(r.s).toLocaleString('en-US')}</span></li>`).join(''):'<li><span></span><span>No scores yet</span><span></span></li>';
+  el.nextElementSibling.textContent=online?'Global leaderboard · top 10':'Scores are saved in this browser only.'}
+
+/* timer: -1s/level in tier 1 (L1-2), -0.75s in tier 2 (L3-4, 25% slower), -0.65s in tier 3 (L5+, 35% slower); floor 4s */
+function secs(L){let s=12;for(let l=2;l<=L;l++)s-=l<=2?1:l<=4?.75:.65;return Math.max(4,s)}
+
+/* game */
+let L,score,combo,bestC,ttl,correct,cur,t0,dur,raf,locked,saved,runAt;
+const fill=$('#fill');
+function hud(){
+  $('#sc').textContent=score.toLocaleString('en-US');$('#lv').textContent=L;$('#cb').textContent='x'+combo;
+  $('#ttl').innerHTML=[0,1,2].map(i=>`<i class="${i<ttl?'':'x'}"></i>`).join('');
+  const on=combo>0&&combo%15===0?15:combo%15;
+  $('#pel').innerHTML=Array.from({length:15},(_,i)=>`<i class="${i<on?'on':''}"></i>`).join('');
+}
+function pop(t){const p=document.createElement('div');p.className='pop';p.textContent=t;$('#card').appendChild(p);setTimeout(()=>p.remove(),900)}
+function show(id){for(const s of['start','play','over'])$('#'+s).hidden=s!==id}
+function start(){L=1;score=0;combo=0;bestC=0;ttl=3;correct=0;saved=false;runAt=Date.now();show('play');beep(520,.12);next()}
+function next(){
+  const nl=1+Math.floor(correct/8);if(nl>L){L=nl;pop('LEVEL '+L);beep(880,.2,'triangle')}
+  dur=secs(L)*1000;cur=makeQ(L);
+  $('#top').textContent=cur.top;$('#sub').textContent=cur.sub;$('#ask').textContent=cur.ask;$('#msg').textContent='';
+  $('#grid').innerHTML=cur.opts.map((o,i)=>`<button class="ans" data-i="${i}"><kbd>${i+1}</kbd>${esc(o)}</button>`).join('');
+  hud();locked=false;t0=performance.now();raf=requestAnimationFrame(tick);
+}
+function tick(now){
+  const f=1-(now-t0)/dur;if(f<=0){fill.style.width='0%';timeout();return}
+  fill.style.width=(f*100)+'%';fill.className=f>.6?'':f>.35?'y':f>.15?'r':'f';
+  raf=requestAnimationFrame(tick);
+}
+function btns(){return[...document.querySelectorAll('.ans')]}
+function reveal(){for(const b of btns()){b.disabled=true;if(cur.opts[b.dataset.i]===cur.ans&&!b.classList.contains('ok'))b.classList.add('rv')}}
+function timeout(){
+  if(locked)return;locked=true;combo=0;reveal();hud();
+  $('#msg').textContent='Time up: combo dropped. Answer: '+cur.ans;beep(180,.25,'sawtooth',.04);setTimeout(next,1100);
+}
+function answer(i){
+  if(locked)return;locked=true;cancelAnimationFrame(raf);
+  const f=Math.max(0,1-(performance.now()-t0)/dur),b=btns()[i];
+  if(cur.opts[i]===cur.ans){
+    combo++;correct++;bestC=Math.max(bestC,combo);
+    const pts=Math.round((100*L+100*f)*(1+Math.floor(combo/5)*.5));score+=pts;
+    b.classList.add('ok');reveal();pop('+'+pts);beep(660+combo*12,.09);
+    if(combo%15===0&&ttl<3){ttl++;setTimeout(()=>pop('+1 TTL'),250);beep(1046,.25,'triangle')}
+    hud();setTimeout(next,420);
+  }else{
+    combo=0;ttl--;b.classList.add('no');
+    b.insertAdjacentHTML('beforeend','<svg class="ghost" viewBox="0 0 40 44" aria-hidden="true"><use href="#g"/></svg>');
+    reveal();hud();$('#msg').textContent='Ghost! Answer: '+cur.ans;beep(140,.4,'sawtooth',.07);
+    setTimeout(ttl<=0?over:next,1400);
+  }
+}
+function over(){
+  show('over');$('#fs').textContent=score.toLocaleString('en-US');$('#fl').textContent=L;$('#fc').textContent=bestC;
+  $('#f').hidden=false;$('#er').textContent='';board($('#b2'));refresh();$('#al').focus();
+  if(window.OLAds)window.OLAds.gameBreak('game_over');
+}
+$('#grid').addEventListener('click',e=>{const b=e.target.closest('.ans');if(b)answer(+b.dataset.i)});
+document.addEventListener('keydown',e=>{
+  if(!$('#play').hidden&&/^[1-4]$/.test(e.key))answer(+e.key-1);
+  else if(e.key==='Enter'&&!$('#start').hidden)start();
+});
+$('#go').addEventListener('click',start);
+$('#again').addEventListener('click',start);
+$('#mute').addEventListener('click',e=>{muted=!muted;e.currentTarget.textContent=muted?'Sound off':'Sound on';e.currentTarget.setAttribute('aria-pressed',muted)});
+$('#al').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,8)});
+$('#f').addEventListener('submit',async e=>{
+  e.preventDefault();if(saved)return;const a=$('#al').value.trim();
+  if(!a){$('#er').textContent='Enter an alias (up to 8 letters or digits).';return}
+  if(BAD.some(w=>a.includes(w))){$('#er').textContent='Pick a different alias.';return}
+  saved=true;const r={a,s:score,l:L,c:bestC,n:correct,t:Date.now()-runAt,mode:MODE};
+  let note='Saved on this device.';
+  if(online){const res=await api({method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(r)});
+    if(res&&res.ok)note='Posted to the global board.';
+    else if(res&&res.status===400){saved=false;$('#er').textContent=(res.j&&res.j.error)||'Score rejected.';return}
+    else if(res&&res.j&&res.j.error)note=res.j.error+' Saved on this device.'}
+  const all=load();all.push({a,s:score,l:L,c:bestC,d:Date.now()});save(all);
+  $('#f').hidden=true;$('#er').textContent=note;refresh();
+});
+board($('#b1'));refresh();
+}
+</script>
+<script src="/ads/games.js" defer></script>
+</body>
+</html>
