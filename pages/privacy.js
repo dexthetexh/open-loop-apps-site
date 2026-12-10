@@ -5,10 +5,10 @@ import { ADS, SITE } from "../lib/site";
 export default function Privacy() {
   return (
     <>
-      <Seo title="Privacy" path="/privacy" description="How Open Loop Apps handles data: no accounts, local saves, minimal logs." />
+      <Seo title="Privacy" path="/privacy" description="How Open Loop Apps handles data: no accounts, local saves, an optional alias-only leaderboard, minimal logs." />
       <article className="prose">
         <h1 className="h1">Privacy</h1>
-        <p className="muted">Last updated November 2026</p>
+        <p className="muted">Last updated December 2026</p>
 
         <p>
           {SITE.name} hosts small browser games. There are no accounts and we do not ask for personal
@@ -17,8 +17,15 @@ export default function Privacy() {
 
         <h2 className="h2">Game data</h2>
         <p>
-          Scores, settings and progress are saved in your browser&apos;s local storage on your device. They
-          are never sent to us. Clearing site data in your browser deletes them.
+          Scores, settings and progress are saved in your browser&apos;s local storage on your device. Clearing
+          site data in your browser deletes them.
+        </p>
+        <p>
+          The one exception is the optional global leaderboard in Packet Runner. If you choose to save a score
+          there, we store the short alias you type (up to 8 characters), your score, level, best combo, number of
+          correct answers and run length. To limit spam we also store a one-way hash of your IP address that
+          changes every day; the IP address itself is never stored. Don&apos;t use your real name as an alias. To
+          have an entry removed, contact us with the alias and roughly when you played.
         </p>
 
         <h2 className="h2">Hosting logs</h2>
