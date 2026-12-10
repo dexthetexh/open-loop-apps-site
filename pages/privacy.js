@@ -21,11 +21,12 @@ export default function Privacy() {
           site data in your browser deletes them.
         </p>
         <p>
-          The one exception is the optional global leaderboard in Packet Runner. If you choose to save a score
-          there, we store the short alias you type (up to 8 characters), your score, level, best combo, number of
-          correct answers and run length. To limit spam we also store a one-way hash of your IP address that
+          The one exception is the optional global leaderboards. When you beat your best in a game, it offers to
+          post that score; nothing is sent unless you tap Post. A posted entry stores the short alias you type (up
+          to 8 characters), the game and your score (in Packet Runner also your level, best combo, number of
+          correct answers and run length). To limit spam we also store a one-way hash of your IP address that
           changes every day; the IP address itself is never stored. Don&apos;t use your real name as an alias. To
-          have an entry removed, contact us with the alias and roughly when you played.
+          have an entry removed, contact us with the alias, the game and roughly when you played.
         </p>
 
         <h2 className="h2">Hosting logs</h2>

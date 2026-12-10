@@ -798,8 +798,10 @@
   let cardAction = null;
   function openCard(cls) { const card = $('card'); card.className = 'card ' + (cls || ''); $('cardWrap').classList.add('open'); }
   function closeCard() { $('cardWrap').classList.remove('open'); }
+  let pendingBoardLb = 0; // heaviest-catch board: offered after the card is dismissed
   function showCatchCard(o) {
     const { fish, size, rw, jackpot, firstEver, pb, setBonus, tutorialWin } = o;
+    pendingBoardLb = size.lb;
     $('cardTitle').textContent = jackpot ? 'JACKPOT CATCH!' : fish.rarity === 'Legendary' ? 'LEGENDARY!' : 'Caught!';
     $('cardTitle').style.color = jackpot || fish.rarity === 'Legendary' ? 'var(--gold)' : '#a7f3d0';
     $('cardSub').innerHTML = `<span style="color:${RARITY[fish.rarity].color}">${fish.rarity}</span> · ${fish.name}`;
@@ -840,6 +842,8 @@
     sfx.ui(); enterReady();
     // Natural break after the catch/loss card is dismissed
     if (window.OLAds) window.OLAds.gameBreak("cast_result");
+    if (pendingBoardLb && window.OLBoard) window.OLBoard.offer({ game: "reelloop", score: Math.round(pendingBoardLb * 100) });
+    pendingBoardLb = 0;
   }
 
   /* ============ HUD / CONTROLS ============ */

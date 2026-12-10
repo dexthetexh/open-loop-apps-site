@@ -125,6 +125,7 @@
     }
     // Natural break after a crash; the board is already stopped
     if (window.OLAds) window.OLAds.gameBreak("game_over");
+    if (window.OLBoard) window.OLBoard.offer({ game: "flappy-bird", score });
   }
 
   function flap() {

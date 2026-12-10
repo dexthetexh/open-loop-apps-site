@@ -372,6 +372,7 @@ function showResult() {
       showButtons(["replay", "retry"]);
       // Natural break after a missed sequence (round over)
       if (window.OLAds) window.OLAds.gameBreak("round_missed");
+      if (window.OLBoard) window.OLBoard.offer({ game: "echokeys", score: gameState.score });
     }, 450);
   }
 }

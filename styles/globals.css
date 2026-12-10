@@ -213,3 +213,10 @@ img { max-width: 100%; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* Game leaderboards */
+.board { margin-top: 24px; }
+.boardList { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 2px; max-width: 420px; }
+.boardList li { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 8px; padding: 6px 8px; border-radius: 8px; }
+.boardList li:nth-child(odd) { background: rgba(231, 238, 252, 0.05); }
+.boardList b { text-align: right; font-variant-numeric: tabular-nums; }

@@ -1,11 +1,23 @@
 // Pages Function: GET/POST /api/arcade/scores   (D1 binding: DB)
+// One table, one board per `mode`. Packet Runner keeps its historical mode id "endless".
 const BAD = ['FUCK','SHIT','CUNT','NIGG','FAG','BITCH','DICK','COCK','PUSSY','SLUT','WHORE','RAPE','NAZI','KKK','HITLER'];
-const MODES = new Set(['endless']);          // add chapter ids here later
+
+// max = highest score the server accepts for that board (all boards rank high-to-low)
+const BOARDS = {
+  'endless':               { kind: 'packet-runner' },
+  'flappy-bird':           { max: 10_000 },
+  'pixel-diner':           { max: 10_000_000 },
+  'echokeys':              { max: 10_000_000 },
+  'echokeys-scaletrainer': { max: 10_000_000 },
+  'tap-escape-speedrun':   { max: 100_000 },          // sectors cleared
+  'reelloop':              { max: 100_000 },          // heaviest catch, hundredths of a pound
+};
+
 const json = (d, s = 200) => new Response(JSON.stringify(d), {
   status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const isInt = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 
-// Highest score possible for n correct answers: perfect combo, zero time used (mirrors the client formula)
+// Packet Runner: highest score possible for n correct answers (perfect combo, zero time used)
 export function maxScore(n) {
   let s = 0;
   for (let k = 1; k <= n; k++) {
@@ -24,7 +36,7 @@ async function ipHash(request) {
 
 export async function onRequestGet({ request, env }) {
   const mode = new URL(request.url).searchParams.get('mode') || 'endless';
-  if (!MODES.has(mode)) return json({ error: 'Unknown mode.' }, 400);
+  if (!BOARDS[mode]) return json({ error: 'Unknown board.' }, 400);
   const { results } = await env.DB.prepare(
     'SELECT alias AS a, score AS s, level AS l, best_combo AS c, created_at AS d FROM arcade_scores WHERE mode = ? ORDER BY score DESC, created_at ASC LIMIT 10'
   ).bind(mode).all();
@@ -36,16 +48,23 @@ export async function onRequestPost({ request, env }) {
   let b; try { b = await request.json(); } catch { return json({ error: 'Bad request.' }, 400); }
 
   const mode = b.mode || 'endless';
+  const board = BOARDS[mode];
   const a = String(b.a || '').toUpperCase();
-  if (!MODES.has(mode)) return json({ error: 'Unknown mode.' }, 400);
+  if (!board) return json({ error: 'Unknown board.' }, 400);
   if (!/^[A-Z0-9_-]{1,8}$/.test(a)) return json({ error: 'Alias must be 1-8 letters, digits, _ or -.' }, 400);
   if (BAD.some(w => a.includes(w))) return json({ error: 'Pick a different alias.' }, 400);
 
-  const { s, l, c, n, t } = b;
-  const ok = isInt(n, 0, 5000) && isInt(s, 0, 1e9) && isInt(l, 1, 1000) && isInt(c, 0, n) && isInt(t, 0, 864e5)
-    && l === 1 + Math.floor(n / 8)          // level is derived from correct answers
-    && s <= maxScore(n)                      // no score beyond a perfect run
-    && t >= n * 250;                         // no faster than 250 ms per correct answer
+  let { s, l = 0, c = 0, n = 0, t = 0 } = b;
+  let ok;
+  if (board.kind === 'packet-runner') {
+    ok = isInt(n, 0, 5000) && isInt(s, 0, 1e9) && isInt(l, 1, 1000) && isInt(c, 0, n) && isInt(t, 0, 864e5)
+      && l === 1 + Math.floor(n / 8)          // level is derived from correct answers
+      && s <= maxScore(n)                      // no score beyond a perfect run
+      && t >= n * 250;                         // no faster than 250 ms per correct answer
+  } else {
+    ok = isInt(s, 1, board.max);
+    l = 0; c = 0; n = 0; t = 0;
+  }
   if (!ok) return json({ error: 'Score rejected.' }, 400);
 
   const ip = await ipHash(request), now = Date.now();
