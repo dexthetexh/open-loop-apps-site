@@ -1,7 +1,7 @@
 /*
  * Open Loop Apps: share a new best score.
  *
- *   OLShare.share({ game: "<slug>", score: "1,234", label: "Score" })  -> Promise<"shared"|"copied"|"cancelled"|"failed">
+ *   OLShare.share({ game: "<slug or board id>", score: "1,234", label: "Score" })  -> Promise<"shared"|"copied"|"cancelled"|"failed">
  *
  * Opens the device's share menu where there is one, otherwise copies the text and link.
  * The link is the game's landing page (/games/<slug>/), which carries that game's share image.
@@ -57,7 +57,7 @@
     if (!game) return Promise.resolve("failed");
     var info = cat[game] || {};
     var title = info.title || pretty(game);
-    var url = base() + "/games/" + game + "/";
+    var url = base() + "/games/" + (info.slug || game) + "/";
     var text = message(title, o.score, o.label || info.label);
     var data = { title: title + " | Open Loop Apps", text: text, url: url };
     var fallback = function () { return copy(text + " " + url).then(function (ok) { return ok ? "copied" : "failed"; }); };
