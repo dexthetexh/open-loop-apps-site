@@ -220,3 +220,15 @@ img { max-width: 100%; }
 .boardList li { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 8px; padding: 6px 8px; border-radius: 8px; }
 .boardList li:nth-child(odd) { background: rgba(231, 238, 252, 0.05); }
 .boardList b { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Leaderboard periods (This week / All time / Today's run) and the home page board */
+.boardHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.boardHead .h2 { margin: 0; }
+.boardTabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.boardTabs button { min-height: 36px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-2); background: transparent; color: var(--muted); font: 600 14px var(--font); cursor: pointer; }
+.boardTabs button[aria-selected="true"] { border-color: var(--accent); color: var(--text); background: rgba(56, 189, 248, 0.12); }
+.homeBoard { margin-top: 32px; }
+.homeBoardCols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 14px; }
+.homeBoardCols h3 { margin: 0 0 4px; font-size: 17px; }
+.homeBoardCols .muted { margin: 0; font-size: 14px; }
+.boardHead .heroActions { margin-top: 0; }

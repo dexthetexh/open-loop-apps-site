@@ -80,7 +80,7 @@
     "controls": ["Tap the correct answer", "Keys 1-4 on keyboard, Enter to start"],
     "frame": "portrait",
     "accent": "#2ef2ff",
-    "leaderboard": { "mode": "endless", "label": "Score" },
+    "leaderboard": { "mode": "endless", "label": "Score", "daily": "packet-runner-daily" },
     "platforms": { "web": true }
   },
   {

@@ -55,6 +55,14 @@ h1,h2,.hud b,.btn,.ask{font-family:Orbitron,system-ui,sans-serif}
 .board li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:8px}
 .board li span:last-child{text-align:right;font-weight:700;color:var(--cy)}
 .board small{display:block;color:var(--dim);margin-top:8px;font-size:13px}
+.bh{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.bh h2{margin:0}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button{font:700 12px "JetBrains Mono",monospace;min-height:32px;padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--dim);cursor:pointer}
+.tabs button[aria-selected=true]{border-color:var(--cy);color:var(--cy);box-shadow:0 0 8px var(--glow)}
+.tabs button:focus-visible{outline:3px solid var(--mg);outline-offset:2px}
+.daily{margin:12px auto 0;max-width:420px;text-align:center;color:var(--dim);font-size:14px}
+.daily b{color:var(--warn)}
 </style>
 <section id="start">
   <div class="title"><h1>Packet Runner</h1><p>Subnetting tier · endless arcade</p></div>
@@ -63,8 +71,9 @@ h1,h2,.hud b,.btn,.ask{font-family:Orbitron,system-ui,sans-serif}
     <li>Answer in time to keep your <b>combo</b>. Running out of time drops the combo, nothing else.</li>
     <li>A wrong answer costs <b>1 TTL</b>. At TTL 0 the run is over. Every 15-answer combo refills 1 TTL.</li>
   </ul>
-  <div class="cta"><button class="btn" id="go">Insert coin</button><button class="btn" id="mute" aria-pressed="false">Sound on</button></div>
-  <div class="board"><h2>High scores</h2><ol id="b1"></ol><small>Scores are saved in this browser only.</small></div>
+  <div class="cta" id="modes"><button class="btn" id="go">Insert coin</button><button class="btn" id="daily">Today's run</button><button class="btn" id="mute" aria-pressed="false">Sound on</button></div>
+  <p class="daily" id="dailyNote">Today's run: <b>the same packets for everyone</b>. Your first run of the day counts. <span id="dailyLeft"></span></p>
+  <div class="board"><div class="bh"><h2>High scores</h2><div class="tabs" role="tablist" aria-label="Board"><button type="button" role="tab" data-p="day">Today</button><button type="button" role="tab" data-p="week">This week</button><button type="button" role="tab" data-p="all">All time</button></div></div><ol id="b1"></ol><small>Scores are saved in this browser only.</small></div>
 </section>
 
 <style>
@@ -130,12 +139,12 @@ input{font:700 16px "JetBrains Mono",monospace;text-transform:uppercase;letter-s
 .err{color:var(--bad);font-size:13px;min-height:1.4em}
 </style>
 <section id="over" class="over" hidden>
-  <h1>Game over</h1>
+  <h1 id="overT">Game over</h1>
   <div class="stats"><div><small>Score</small><b id="fs">0</b></div><div><small>Level</small><b id="fl">1</b></div><div><small>Best combo</small><b id="fc">0</b></div></div>
   <form id="f"><label for="al" class="sr" style="position:absolute;left:-9999px">Alias</label><input id="al" maxlength="8" autocomplete="off" placeholder="ALIAS"><button class="btn">Save score</button></form>
   <div class="err" id="er"></div>
-  <div class="cta"><button class="btn" id="again">Play again</button></div>
-  <div class="board" style="text-align:left"><h2>High scores</h2><ol id="b2"></ol><small>Scores are saved in this browser only.</small></div>
+  <div class="cta"><button class="btn" id="again">Play again</button><button class="btn" id="menu">Menu</button></div>
+  <div class="board" style="text-align:left"><div class="bh"><h2>High scores</h2><div class="tabs" role="tablist" aria-label="Board"><button type="button" role="tab" data-p="day">Today</button><button type="button" role="tab" data-p="week">This week</button><button type="button" role="tab" data-p="all">All time</button></div></div><ol id="b2"></ol><small>Scores are saved in this browser only.</small></div>
 </section>
 </div>
 
@@ -145,9 +154,14 @@ const $=s=>document.querySelector(s);
 const I2=n=>[n>>>24,(n>>>16)&255,(n>>>8)&255,n&255].join('.');
 const M=c=>c?(0xFFFFFFFF<<(32-c))>>>0:0;
 const W=c=>(~M(c))>>>0;
-const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
-const pick=a=>a[Math.floor(Math.random()*a.length)];
-const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+/* Randomness: Math.random for endless runs; a per-packet seed from the UTC date for today's run, so everyone gets the same packets */
+let rnd=Math.random;
+const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
+const seeded=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const today=()=>new Date().toISOString().slice(0,10);
+const R=(a,b)=>a+Math.floor(rnd()*(b-a+1));
+const pick=a=>a[Math.floor(rnd()*a.length)];
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 function rip(c){
@@ -194,22 +208,36 @@ const KEY='packetrunner_scores_v1';
 const BAD=['FUCK','SHIT','CUNT','NIGG','FAG','BITCH','DICK','COCK','PUSSY','SLUT','WHORE','RAPE','NAZI','KKK','HITLER'];
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}}
 function save(a){try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}}
-/* Global board only when the page opts in with <html data-api="/api/arcade/scores">; otherwise scores stay in this browser */
-const API=document.documentElement.dataset.api||'',MODE='endless';let online=false,remoteTop=null;
-async function api(opt){if(!API)return null;const c=new AbortController();const t=setTimeout(()=>c.abort(),4000);
-  try{const r=await fetch(API+(opt?'':'?mode='+MODE),{...(opt||{}),cache:'no-store',signal:c.signal});const j=await r.json().catch(()=>null);return{ok:r.ok,status:r.status,j}}
+/* Global boards only when the page opts in with <html data-api="/api/arcade/scores">; otherwise scores stay in this browser.
+   Boards: endless "endless" (this week / all time) and "packet-runner-daily" (today's seeded run). */
+const API=document.documentElement.dataset.api||'',MODE='endless',DMODE='packet-runner-daily',DKEY='packetrunner_daily_played';
+const LABEL={day:"Today's run",week:'This week',all:'All time'};
+let online=false;const remote={day:null,week:null,all:null};const tab={b1:'week',b2:'week'};
+async function api(opt,q){if(!API)return null;const c=new AbortController();const t=setTimeout(()=>c.abort(),4000);
+  try{const r=await fetch(API+(q||''),{...(opt||{}),cache:'no-store',signal:c.signal});const j=await r.json().catch(()=>null);return{ok:r.ok,status:r.status,j}}
   catch(e){return null}finally{clearTimeout(t)}}
-async function refresh(){const r=await api();if(r&&r.ok&&r.j&&Array.isArray(r.j.scores)){online=true;remoteTop=r.j.scores}else{online=false;remoteTop=null}
+const QUERY={day:'?mode='+DMODE,week:'?mode='+MODE+'&period=week',all:'?mode='+MODE+'&period=all'};
+async function refresh(){
+  const rs=await Promise.all(['day','week','all'].map(p=>api(null,QUERY[p])));
+  online=false;['day','week','all'].forEach((p,i)=>{const r=rs[i];remote[p]=r&&r.ok&&r.j&&Array.isArray(r.j.scores)?r.j:null;if(remote[p])online=true});
   board($('#b1'));board($('#b2'))}
-function board(el){const a=(online?remoteTop:load().sort((x,y)=>y.s-x.s)).slice(0,10);
+function left(ms){ms=Math.max(0,ms);const h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4),d=Math.floor(h/24);return d?`${d}d ${h%24}h`:h?`${h}h ${m}m`:`${m}m`}
+function untilMidnight(){const n=Date.now();return 864e5-n%864e5}
+function board(el){
+  const p=tab[el.id],tabs=el.parentElement.querySelector('.tabs');
+  tabs.hidden=!online;
+  tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p));
+  const a=(online?(remote[p]?remote[p].scores:[]):load().sort((x,y)=>y.s-x.s)).slice(0,10);
   el.innerHTML=a.length?a.map((r,i)=>`<li><span>${i+1}.</span><span>${esc(r.a)}</span><span>${Number(r.s).toLocaleString('en-US')}</span></li>`).join(''):'<li><span></span><span>No scores yet</span><span></span></li>';
-  el.nextElementSibling.textContent=online?'Global leaderboard · top 10':'Scores are saved in this browser only.'}
+  const rz=online&&remote[p]&&remote[p].resets;
+  el.nextElementSibling.textContent=online?`Global leaderboard · ${LABEL[p]} · top 10`+(rz?` · resets in ${left(rz-Date.now())}`:''):'Scores are saved in this browser only.'}
+document.querySelectorAll('.tabs').forEach(t=>t.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const ol=t.closest('.board').querySelector('ol');tab[ol.id]=b.dataset.p;board(ol)}));
 
 /* timer: -1s/level in tier 1 (L1-2), -0.75s in tier 2 (L3-4, 25% slower), -0.65s in tier 3 (L5+, 35% slower); floor 4s */
 function secs(L){let s=12;for(let l=2;l<=L;l++)s-=l<=2?1:l<=4?.75:.65;return Math.max(4,s)}
 
 /* game */
-let L,score,combo,bestC,ttl,correct,cur,t0,dur,raf,locked,saved,runAt;
+let L,score,combo,bestC,ttl,correct,cur,t0,dur,raf,locked,saved,runAt,daily=false,day='',served=0,ranked=false;
 const fill=$('#fill');
 function hud(){
   $('#sc').textContent=score.toLocaleString('en-US');$('#lv').textContent=L;$('#cb').textContent='x'+combo;
@@ -219,10 +247,16 @@ function hud(){
 }
 function pop(t){const p=document.createElement('div');p.className='pop';p.textContent=t;$('#card').appendChild(p);setTimeout(()=>p.remove(),900)}
 function show(id){for(const s of['start','play','over'])$('#'+s).hidden=s!==id}
-function start(){L=1;score=0;combo=0;bestC=0;ttl=3;correct=0;saved=false;runAt=Date.now();show('play');beep(520,.12);next()}
+function start(d){
+  daily=Boolean(d);day=today();served=0;
+  let played=null;try{played=localStorage.getItem(DKEY)}catch(e){}
+  ranked=!daily||played!==day;   /* only the first daily run in this browser each day can be posted */
+  L=1;score=0;combo=0;bestC=0;ttl=3;correct=0;saved=false;runAt=Date.now();show('play');beep(520,.12);next()}
 function next(){
-  const nl=1+Math.floor(correct/8);if(nl>L){L=nl;pop('LEVEL '+L);beep(880,.2,'triangle')}
-  dur=secs(L)*1000;cur=makeQ(L);
+  /* Today's run levels up every 8 packets served, so the packet order is the same for everyone */
+  const nl=daily?1+Math.floor(served/8):1+Math.floor(correct/8);if(nl>L){L=nl;pop('LEVEL '+L);beep(880,.2,'triangle')}
+  if(daily)rnd=seeded(hash('packet-runner|'+day+'|'+served));
+  served++;dur=secs(L)*1000;cur=makeQ(L);rnd=Math.random;
   $('#top').textContent=cur.top;$('#sub').textContent=cur.sub;$('#ask').textContent=cur.ask;$('#msg').textContent='';
   $('#grid').innerHTML=cur.opts.map((o,i)=>`<button class="ans" data-i="${i}"><kbd>${i+1}</kbd>${esc(o)}</button>`).join('');
   hud();locked=false;t0=performance.now();raf=requestAnimationFrame(tick);
@@ -256,32 +290,43 @@ function answer(i){
 }
 function over(){
   show('over');$('#fs').textContent=score.toLocaleString('en-US');$('#fl').textContent=L;$('#fc').textContent=bestC;
-  $('#f').hidden=false;$('#er').textContent='';board($('#b2'));refresh();$('#al').focus();
+  $('#overT').textContent=daily?"Today's run over":'Game over';
+  if(daily)try{localStorage.setItem(DKEY,day)}catch(e){}
+  tab.b2=daily?'day':'week';$('#er').textContent='';
+  if(daily&&!ranked){$('#f').hidden=true;$('#er').textContent="Practice run. Only your first run of the day goes on today's board."}
+  else{$('#f').hidden=false;$('#al').focus()}
+  board($('#b2'));refresh();
   if(window.OLAds)window.OLAds.gameBreak('game_over');
 }
 $('#grid').addEventListener('click',e=>{const b=e.target.closest('.ans');if(b)answer(+b.dataset.i)});
 document.addEventListener('keydown',e=>{
   if(!$('#play').hidden&&/^[1-4]$/.test(e.key))answer(+e.key-1);
-  else if(e.key==='Enter'&&!$('#start').hidden)start();
+  else if(e.key==='Enter'&&!$('#start').hidden)start(false);
 });
-$('#go').addEventListener('click',start);
-$('#again').addEventListener('click',start);
+$('#go').addEventListener('click',()=>start(false));
+$('#daily').addEventListener('click',()=>start(true));
+$('#again').addEventListener('click',()=>start(daily));
+$('#menu').addEventListener('click',()=>{show('start');dailyLeft();board($('#b1'))});
+function dailyLeft(){$('#dailyLeft').textContent='New run in '+left(untilMidnight())+'.'}
 $('#mute').addEventListener('click',e=>{muted=!muted;e.currentTarget.textContent=muted?'Sound off':'Sound on';e.currentTarget.setAttribute('aria-pressed',muted)});
 $('#al').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,8)});
 $('#f').addEventListener('submit',async e=>{
   e.preventDefault();if(saved)return;const a=$('#al').value.trim();
   if(!a){$('#er').textContent='Enter an alias (up to 8 letters or digits).';return}
   if(BAD.some(w=>a.includes(w))){$('#er').textContent='Pick a different alias.';return}
-  saved=true;const r={a,s:score,l:L,c:bestC,n:correct,t:Date.now()-runAt,mode:MODE};
-  let note='Saved on this device.';
+  saved=true;const r={a,s:score,l:L,c:bestC,n:correct,t:Date.now()-runAt,mode:daily?DMODE:MODE};
+  if(daily){r.q=served;r.day=day}
+  let note=daily?"Couldn't reach today's board.":'Saved on this device.';
   if(online){const res=await api({method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(r)});
-    if(res&&res.ok)note='Posted to the global board.';
-    else if(res&&res.status===400){saved=false;$('#er').textContent=(res.j&&res.j.error)||'Score rejected.';return}
-    else if(res&&res.j&&res.j.error)note=res.j.error+' Saved on this device.'}
-  const all=load();all.push({a,s:score,l:L,c:bestC,d:Date.now()});save(all);
+    if(res&&res.ok)note=daily?"Posted to today's board.":'Posted to the global board.';
+    else if(res&&(res.status===400||res.status===409)){saved=false;$('#er').textContent=(res.j&&res.j.error)||'Score rejected.';return}
+    else if(res&&res.j&&res.j.error)note=res.j.error+(daily?'':' Saved on this device.')}
+  if(!daily){const all=load();all.push({a,s:score,l:L,c:bestC,d:Date.now()});save(all)}
   $('#f').hidden=true;$('#er').textContent=note;refresh();
 });
-board($('#b1'));refresh();
+/* ?daily=1 (home page link) opens with today's run first */
+if(new URLSearchParams(location.search).get('daily')==='1'){tab.b1='day';$('#modes').prepend($('#daily'))}
+dailyLeft();board($('#b1'));refresh();
 }
 </script>
 <script src="/ads/games.js" defer></script>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Seo from "../components/Seo";
 import GameCard from "../components/GameCard";
+import HomeBoard from "../components/HomeBoard";
 import AdSlot from "../components/ads/AdSlot";
 import { WEB_GAMES, playPath } from "../lib/games";
 import { SITE } from "../lib/site";
@@ -43,6 +44,8 @@ export default function Home() {
           ))}
         </div>
       </section>
+
+      <HomeBoard />
 
       <AdSlot placement="home_inline" />
 
