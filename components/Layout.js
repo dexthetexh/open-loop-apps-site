@@ -5,6 +5,7 @@ import AdSlot from "./ads/AdSlot";
 
 const NAV = [
   { href: "/games", label: "Games" },
+  { href: "/about", label: "About", hideSm: true },
   { href: "/privacy", label: "Privacy", hideSm: true },
   { href: "/contact", label: "Contact" },
 ];
@@ -46,6 +47,7 @@ export default function Layout({ children }) {
           <span>© {new Date().getFullYear()} {SITE.name}</span>
           <nav className="footLinks" aria-label="Footer">
             <Link href="/games">Games</Link>
+            <Link href="/about">About</Link>
             <Link href="/privacy">Privacy</Link>
             <Link href="/contact">Contact</Link>
           </nav>

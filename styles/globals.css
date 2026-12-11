@@ -220,3 +220,7 @@ img { max-width: 100%; }
 .boardList li { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 8px; padding: 6px 8px; border-radius: 8px; }
 .boardList li:nth-child(odd) { background: rgba(231, 238, 252, 0.05); }
 .boardList b { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* About page */
+.cardStatic:hover { transform: none; border-color: var(--border); }
+.social { display: flex; flex-wrap: wrap; gap: 10px; }
