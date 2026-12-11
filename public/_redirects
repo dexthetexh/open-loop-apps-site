@@ -4,3 +4,4 @@
 /play/flappy-bird/   /play/loop-wing/   301
 /play/flappy-bird    /play/loop-wing/   301
 /play/flappy-bird/*  /play/loop-wing/:splat  301
+/og/flappy-bird.png  /og/loop-wing.png  301
