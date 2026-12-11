@@ -7,6 +7,7 @@
  * Posting is optional; nothing is sent unless the player taps Post.
  * The sheet also offers "Share my score" (see /arcade/share.js). If the leaderboard can't be
  * reached, a new best still opens the sheet with sharing only.
+ * The sheet shows This week (resets Monday 00:00 UTC, best score per alias) and All time tabs.
  */
 (function () {
   "use strict";
@@ -43,8 +44,8 @@
       .catch(function () { return null; })
       .finally(function () { clearTimeout(t); });
   }
-  function top(game) {
-    return req(null, "?mode=" + encodeURIComponent(game)).then(function (r) {
+  function top(game, period) {
+    return req(null, "?mode=" + encodeURIComponent(game) + "&period=" + (period || "week")).then(function (r) {
       return r && r.ok && r.j && Array.isArray(r.j.scores) ? r.j.scores : null;
     });
   }
@@ -61,7 +62,9 @@
     ".olb button.g{background:transparent;color:#cbd5e1;border-color:#334155}" +
     ".olb :focus-visible{outline:3px solid #fbbf24;outline-offset:2px}" +
     ".olb-m{min-height:1.4em;margin:0 0 8px;color:#94a3b8;font-size:13px}.olb-m.e{color:#f87171}" +
-    ".olb h3{margin:6px 0 6px;font-size:13px;font-weight:600;color:#94a3b8}" +
+    ".olb-t{display:flex;gap:6px;margin:6px 0 8px}" +
+    ".olb .olb-t button{min-height:34px;padding:4px 12px;border-radius:999px;border:1px solid #334155;background:transparent;color:#94a3b8;font:600 13px system-ui,sans-serif}" +
+    ".olb .olb-t button[aria-selected=true]{border-color:#38bdf8;color:#e5e7eb;background:rgba(56,189,248,.14)}" +
     ".olb ol{margin:0;padding:0;list-style:none;display:grid;gap:2px}" +
     ".olb li{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:8px;padding:4px 6px;border-radius:6px}" +
     ".olb li:nth-child(odd){background:rgba(148,163,184,.07)}.olb li b{text-align:right;font-variant-numeric:tabular-nums}" +
@@ -96,7 +99,7 @@
       (score && list ? '<form><input maxlength="8" autocomplete="off" spellcheck="false" aria-label="Alias" placeholder="ALIAS" value="' + esc(alias) + '"><button type="submit">Post</button></form>' : "") +
       (list ? '<p class="olb-m" aria-live="polite">' + (score ? "Post it to the global top 10? Optional." : "") + "</p>" : "") +
       (score ? '<div class="olb-s"><button type="button" class="s">Share my score</button><span aria-live="polite"></span></div>' : "") +
-      (list ? "<h3>Top 10</h3><ol>" + rows(game, list) + "</ol>" : "") +
+      (list ? '<div class="olb-t" role="tablist" aria-label="Leaderboard period"><button type="button" role="tab" data-p="week" aria-selected="true">This week</button><button type="button" role="tab" data-p="all" aria-selected="false">All time</button></div>' + "<ol>" + rows(game, list) + "</ol>" : "") +
       '<div class="olb-f"><span>' + (list ? 'Stores your alias, score and a daily IP hash. <a href="/privacy/" target="_top">Privacy</a>' : "") + '</span><button type="button" class="g">' + (score ? "Not now" : "Close") + "</button></div>" +
       "</div>";
 
@@ -125,6 +128,15 @@
     }
 
     var form = root.querySelector("form"), msg = root.querySelector(".olb-m"), ol = root.querySelector("ol");
+    var period = "week", mine = null;
+    function load() { top(game, period).then(function (l) { if (l) ol.innerHTML = rows(game, l, mine); }); }
+    var tabs = root.querySelector(".olb-t");
+    if (tabs) tabs.addEventListener("click", function (e) {
+      var t = e.target.closest("button"); if (!t) return;
+      period = t.getAttribute("data-p");
+      root.querySelectorAll(".olb-t button").forEach(function (x) { x.setAttribute("aria-selected", String(x === t)); });
+      load();
+    });
     if (form) {
       var input = form.querySelector("input"), btn = form.querySelector("button");
       input.addEventListener("input", function () { input.value = input.value.toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 8); });
@@ -140,7 +152,7 @@
             store("olboard_alias", a);
             form.remove(); msg.textContent = "Posted.";
             root.querySelector(".olb-f button").textContent = "Close";
-            top(game).then(function (l) { if (l) ol.innerHTML = rows(game, l, { a: a, s: score }); });
+            mine = { a: a, s: score }; load();
           } else {
             btn.disabled = false; msg.className = "olb-m e";
             msg.textContent = (r && r.j && r.j.error) || "Couldn't reach the leaderboard. Try again later.";
@@ -160,11 +172,11 @@
       var key = "olboard_best_" + game, prev = Number(store(key)) || 0;
       if (score <= prev) return;
       store(key, String(score));           // offered once per new best, posted or not
-      top(game).then(function (list) { open(game, score, list); });
+      top(game, "week").then(function (list) { open(game, score, list); });
     },
     show: function (game) {
       if (!BOARDS[game]) return;
-      top(game).then(function (list) { if (list) open(game, 0, list); });
+      top(game, "week").then(function (list) { if (list) open(game, 0, list); });
     },
   };
 })();
