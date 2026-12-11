@@ -1,0 +1,24 @@
+/* Featured game banner, Network games section and study links. */
+/* Home: featured game banner */
+.feature {
+  --accent: #38bdf8;
+  margin-top: 24px;
+  padding: 22px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, var(--panel)) 0%, var(--panel) 70%);
+}
+.feature .heroActions { margin-top: 18px; }
+.featureEyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.featureTitle { margin: 6px 0 6px; font-size: clamp(24px, 4vw, 32px); letter-spacing: -0.01em; }
+.featureText { margin: 0; color: var(--muted); max-width: 66ch; }
+
+/* Network games section */
+.sectionLead { margin: -4px 0 14px; color: var(--muted); max-width: 70ch; }
+
+/* Game page: study links */
+.learn { margin-top: 24px; }
+.learnList { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.learnList li { display: flex; flex-direction: column; }
+.learnList a { font-weight: 600; }
+.learnList span { color: var(--faint); font-size: 14px; }
