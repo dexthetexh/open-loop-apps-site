@@ -30,12 +30,14 @@ export default function GamePage({ game, prev, next }) {
         title={web ? `${game.title}: play free in your browser` : game.title}
         description={`${game.tagline} ${game.description}`}
         path={path}
+        image={`/og/${game.slug}.png`}
         jsonLd={{
           "@context": "https://schema.org",
           "@type": "VideoGame",
           name: game.title,
           description: game.description,
           url: absoluteUrl(path),
+          image: absoluteUrl(`/og/${game.slug}.png`),
           genre: game.genre,
           gamePlatform: [web && "Web browser", android && "Android"].filter(Boolean),
           applicationCategory: "Game",
