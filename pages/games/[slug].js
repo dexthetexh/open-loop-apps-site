@@ -2,6 +2,7 @@ import Link from "next/link";
 import Seo from "../../components/Seo";
 import GameEmbed from "../../components/GameEmbed";
 import Leaderboard from "../../components/Leaderboard";
+import LearnLinks from "../../components/LearnLinks";
 import AdSlot from "../../components/ads/AdSlot";
 import { ALL_GAMES, getGameBySlug, getPrevNext, playPath } from "../../lib/games";
 import { SITE, absoluteUrl } from "../../lib/site";
@@ -66,6 +67,8 @@ export default function GamePage({ game, prev, next }) {
       )}
 
       {web && game.leaderboard ? <Leaderboard board={game.leaderboard} /> : null}
+
+      <LearnLinks learn={game.learn} />
 
       <section className="about">
         <div>

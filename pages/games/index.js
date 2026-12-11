@@ -1,5 +1,6 @@
 import Seo from "../../components/Seo";
 import GameCard from "../../components/GameCard";
+import NetworkGames from "../../components/NetworkGames";
 import AdSlot from "../../components/ads/AdSlot";
 import { ALL_GAMES } from "../../lib/games";
 import { absoluteUrl } from "../../lib/site";
@@ -12,7 +13,7 @@ export default function GamesIndex() {
       <Seo
         title="Games"
         path="/games"
-        description="Browse free browser games from Open Loop Apps: fishing, music training, arcade speedruns and more."
+        description="Browse free browser games from Open Loop Apps: networking and subnetting practice, fishing, music training, arcade speedruns and more."
         jsonLd={{
           "@context": "https://schema.org",
           "@type": "ItemList",
@@ -36,6 +37,8 @@ export default function GamesIndex() {
           <GameCard key={g.slug} game={g} />
         ))}
       </div>
+
+      <NetworkGames />
 
       {soon.length ? (
         <section aria-labelledby="coming-soon">

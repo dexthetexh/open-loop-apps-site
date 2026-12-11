@@ -1,12 +1,13 @@
 import Link from "next/link";
 import Seo from "../components/Seo";
 import GameCard from "../components/GameCard";
+import NetworkGames from "../components/NetworkGames";
 import AdSlot from "../components/ads/AdSlot";
-import { WEB_GAMES, playPath } from "../lib/games";
+import { WEB_GAMES, FEATURED_GAME, playPath } from "../lib/games";
 import { SITE } from "../lib/site";
 
 export default function Home() {
-  const featured = WEB_GAMES[0];
+  const featured = FEATURED_GAME;
   return (
     <>
       <Seo
@@ -25,15 +26,26 @@ export default function Home() {
         <p className="lead">
           Free to play in your browser. No accounts, no installs. Progress is saved on your device.
         </p>
-        <div className="heroActions">
-          <Link className="btn btnPrimary" href={playPath(featured.slug)}>
-            Play {featured.title}
-          </Link>
-          <Link className="btn btnGhost" href="/games">
-            All games
-          </Link>
+
+        <div className="feature" style={{ "--accent": featured.accent }}>
+          <span className="featureEyebrow">Featured game</span>
+          <h2 className="featureTitle">{featured.title}</h2>
+          <p className="featureText">{featured.tagline} {featured.description}</p>
+          <div className="heroActions">
+            <Link className="btn btnPrimary" href={playPath(featured.slug)}>
+              Play {featured.title}
+            </Link>
+            <Link className="btn" href={`/games/${featured.slug}`}>
+              {featured.leaderboard ? "Leaderboard and how to play" : "How to play"}
+            </Link>
+            <Link className="btn btnGhost" href="/games">
+              All games
+            </Link>
+          </div>
         </div>
       </section>
+
+      <NetworkGames />
 
       <section aria-labelledby="play-now">
         <h2 id="play-now" className="h2">Play now</h2>

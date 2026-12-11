@@ -81,7 +81,18 @@
     "frame": "portrait",
     "accent": "#2ef2ff",
     "leaderboard": { "mode": "endless", "label": "Score" },
-    "platforms": { "web": true }
+    "platforms": { "web": true },
+    "featured": true,
+    "category": "network",
+    "learn": {
+      "intro": "Packet Runner drills the subnetting you need for the CCNA. NetReady.tools has free study material that explains the theory behind every question.",
+      "links": [
+        { "label": "CCNA study bank", "href": "https://netready.tools/study/ccna/bank/", "note": "Searchable questions with explanations" },
+        { "label": "CCNA practice exam", "href": "https://netready.tools/study/ccna/", "note": "Timed exam for the v2.0 and v1.1 blueprints" },
+        { "label": "CCNA hands-on labs", "href": "https://netready.tools/study/ccna/labs/", "note": "Topologies, addressing tables and configs to build" },
+        { "label": "All study tools", "href": "https://netready.tools/study/", "note": "CCNA, CCNP ENCOR and CCNP ENARSI" }
+      ]
+    }
   },
   {
     "slug": "idle-cyber-defense",
@@ -92,6 +103,7 @@
     "controls": [],
     "frame": "portrait",
     "accent": "#22c55e",
-    "platforms": { "android": "coming-soon" }
+    "platforms": { "android": "coming-soon" },
+    "category": "network"
   }
 ]
