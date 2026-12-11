@@ -38,7 +38,7 @@
   const W = canvas.width;
   const H = canvas.height;
 
-  // Bird
+  // Player (Loop Wing)
   const BIRD_X = Math.floor(W * 0.28);
   const BIRD_R = 14;
 

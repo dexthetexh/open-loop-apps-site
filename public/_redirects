@@ -1,0 +1,6 @@
+# Old game URLs (renamed Dec 2026). Keep these so links and search results still land.
+/games/flappy-bird/  /games/loop-wing/  301
+/games/flappy-bird   /games/loop-wing/  301
+/play/flappy-bird/   /play/loop-wing/   301
+/play/flappy-bird    /play/loop-wing/   301
+/play/flappy-bird/*  /play/loop-wing/:splat  301

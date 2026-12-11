@@ -5,7 +5,7 @@ One Pages Function (`functions/api/arcade/scores.js`) and one D1 table (`arcade_
 | Game | Board id | Metric | Server max |
 | --- | --- | --- | --- |
 | Packet Runner | `endless` | score (strict run checks) | perfect-run cap |
-| Flappy Bird | `flappy-bird` | score | 10,000 |
+| Loop Wing (was Flappy Bird) | `flappy-bird` | score | 10,000 |
 | Pixel Diner | `pixel-diner` | score | 10,000,000 |
 | EchoKeys | `echokeys` | score | 10,000,000 |
 | EchoKeys ScaleTrainer | `echokeys-scaletrainer` | score | 10,000,000 |
