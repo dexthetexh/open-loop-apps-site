@@ -1,0 +1,14 @@
+[
+  {
+    "title": "Echoes of Eternity",
+    "genre": "Action RPG",
+    "blurb": "An isometric fantasy action roguelite. Browser first on phone and desktop, with Android and iOS to follow.",
+    "accent": "#a78bfa"
+  },
+  {
+    "title": "Untitled networking game",
+    "genre": "Learning",
+    "blurb": "Learn routing and switching chapter by chapter, from IPv4 and IPv6 addressing to routing protocols. Each chapter ends in a traffic-delivery challenge.",
+    "accent": "#2ef2ff"
+  }
+]

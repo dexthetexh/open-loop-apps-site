@@ -10,6 +10,7 @@ const urls = [
   ["/games/", "0.9"],
   ...games.map((g) => [`/games/${g.slug}/`, "0.8"]),
   ...games.filter((g) => g.platforms.web).map((g) => [`/play/${g.slug}/`, "0.6"]),
+  ["/about/", "0.5"],
   ["/privacy/", "0.3"],
   ["/contact/", "0.3"],
 ];
