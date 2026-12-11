@@ -22,6 +22,18 @@ const xml =
 writeFileSync("out/sitemap.xml", xml);
 console.log(`sitemap.xml: ${urls.length} urls`);
 
+// Game names for the share button in the game runtimes (/arcade/share.js), so renames happen in one place.
+// Keyed by slug and by leaderboard id, since a renamed game keeps its old board id (e.g. "flappy-bird").
+const catalog = {};
+for (const g of games) {
+  const info = { slug: g.slug, title: g.title, ...(g.leaderboard ? { label: g.leaderboard.label } : {}) };
+  if (g.leaderboard && !catalog[g.leaderboard.mode]) catalog[g.leaderboard.mode] = info;
+  catalog[g.slug] = info;
+}
+mkdirSync("out/arcade", { recursive: true });
+writeFileSync("out/arcade/catalog.json", JSON.stringify(catalog) + "\n");
+console.log(`arcade/catalog.json: ${games.length} games`);
+
 // Runtime ad config for the game pages (they are plain HTML, outside Next).
 const env = process.env;
 const adsConfig = {
