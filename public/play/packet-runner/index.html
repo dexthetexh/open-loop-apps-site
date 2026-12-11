@@ -134,7 +134,8 @@ input{font:700 16px "JetBrains Mono",monospace;text-transform:uppercase;letter-s
   <div class="stats"><div><small>Score</small><b id="fs">0</b></div><div><small>Level</small><b id="fl">1</b></div><div><small>Best combo</small><b id="fc">0</b></div></div>
   <form id="f"><label for="al" class="sr" style="position:absolute;left:-9999px">Alias</label><input id="al" maxlength="8" autocomplete="off" placeholder="ALIAS"><button class="btn">Save score</button></form>
   <div class="err" id="er"></div>
-  <div class="cta"><button class="btn" id="again">Play again</button></div>
+  <div class="cta"><button class="btn" id="again">Play again</button> <button class="btn" id="share" type="button" hidden>Share my score</button></div>
+  <div class="err" id="sm" aria-live="polite" style="color:var(--dim)"></div>
   <div class="board" style="text-align:left"><h2>High scores</h2><ol id="b2"></ol><small>Scores are saved in this browser only.</small></div>
 </section>
 </div>
@@ -254,8 +255,12 @@ function answer(i){
     setTimeout(ttl<=0?over:next,1400);
   }
 }
+/* Share button only after a new personal best on this device (see /arcade/share.js) */
+const BEST_KEY='olshare_best_packet-runner';
+function newBest(s){let p=0;try{p=Number(localStorage.getItem(BEST_KEY))||0}catch(e){}
+  if(!(s>p))return false;try{localStorage.setItem(BEST_KEY,String(s))}catch(e){}return true}
 function over(){
-  show('over');$('#fs').textContent=score.toLocaleString('en-US');$('#fl').textContent=L;$('#fc').textContent=bestC;
+  show('over');$('#share').hidden=!(score>0&&newBest(score));$('#sm').textContent='';$('#fs').textContent=score.toLocaleString('en-US');$('#fl').textContent=L;$('#fc').textContent=bestC;
   $('#f').hidden=false;$('#er').textContent='';board($('#b2'));refresh();$('#al').focus();
   if(window.OLAds)window.OLAds.gameBreak('game_over');
 }
@@ -266,6 +271,9 @@ document.addEventListener('keydown',e=>{
 });
 $('#go').addEventListener('click',start);
 $('#again').addEventListener('click',start);
+$('#share').addEventListener('click',()=>{if(!window.OLShare)return;const b=$('#share');b.disabled=true;
+  OLShare.share({game:'packet-runner',score:score.toLocaleString('en-US'),label:'Score'}).then(r=>{b.disabled=false;
+    $('#sm').textContent=r==='copied'?'Link copied. Paste it anywhere.':r==='failed'?"Couldn't share from this browser.":''})});
 $('#mute').addEventListener('click',e=>{muted=!muted;e.currentTarget.textContent=muted?'Sound off':'Sound on';e.currentTarget.setAttribute('aria-pressed',muted)});
 $('#al').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,8)});
 $('#f').addEventListener('submit',async e=>{
@@ -284,6 +292,7 @@ $('#f').addEventListener('submit',async e=>{
 board($('#b1'));refresh();
 }
 </script>
+<script src="/arcade/share.js" defer></script>
 <script src="/ads/games.js" defer></script>
 </body>
 </html>

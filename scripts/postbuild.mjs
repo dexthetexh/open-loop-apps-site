@@ -22,6 +22,14 @@ const xml =
 writeFileSync("out/sitemap.xml", xml);
 console.log(`sitemap.xml: ${urls.length} urls`);
 
+// Game names for the share button in the game runtimes (/arcade/share.js), so renames happen in one place.
+const catalog = Object.fromEntries(
+  games.map((g) => [g.slug, { title: g.title, ...(g.leaderboard ? { label: g.leaderboard.label } : {}) }])
+);
+mkdirSync("out/arcade", { recursive: true });
+writeFileSync("out/arcade/catalog.json", JSON.stringify(catalog) + "\n");
+console.log(`arcade/catalog.json: ${games.length} games`);
+
 // Runtime ad config for the game pages (they are plain HTML, outside Next).
 const env = process.env;
 const adsConfig = {

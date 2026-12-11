@@ -5,11 +5,20 @@
  * at the end of a run. The sheet opens only when the score beats the best score this
  * browser has already been offered for that game, and only if /api/arcade/scores answers.
  * Posting is optional; nothing is sent unless the player taps Post.
+ * The sheet also offers "Share my score" (see /arcade/share.js). If the leaderboard can't be
+ * reached, a new best still opens the sheet with sharing only.
  */
 (function () {
   "use strict";
 
   var API = "/api/arcade/scores";
+
+  // Sharing lives in its own file so games without the board can use it too
+  if (!window.OLShare && !document.getElementById("olshare-js")) {
+    var sj = document.createElement("script");
+    sj.id = "olshare-js"; sj.src = "/arcade/share.js"; sj.defer = true;
+    (document.head || document.documentElement).appendChild(sj);
+  }
   var BOARDS = {
     "flappy-bird": { label: "Score" },
     "pixel-diner": { label: "Score" },
@@ -57,6 +66,8 @@
     ".olb li{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:8px;padding:4px 6px;border-radius:6px}" +
     ".olb li:nth-child(odd){background:rgba(148,163,184,.07)}.olb li b{text-align:right;font-variant-numeric:tabular-nums}" +
     ".olb li.me{outline:1px solid #38bdf8}" +
+    ".olb-s{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px}.olb-s span{color:#94a3b8;font-size:13px}" +
+    ".olb button.s{background:transparent;color:#38bdf8}" +
     ".olb-f{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;font-size:12px;color:#7d8ba5}.olb-f a{color:#7fb3ff}";
 
   function rows(game, list, mine) {
@@ -67,6 +78,7 @@
     }).join("");
   }
 
+  // list is null when the leaderboard didn't answer: the sheet then offers sharing only
   function open(game, score, list) {
     if (document.querySelector(".olb")) return;
     if (!document.getElementById("olb-css")) {
@@ -81,10 +93,11 @@
     root.innerHTML =
       '<div class="olb-c">' +
       '<div class="olb-h"><b>' + (score ? "New best: " + esc(fmt(game, score)) : "Leaderboard") + "</b><span>" + esc(b.label) + "</span></div>" +
-      (score ? '<form><input maxlength="8" autocomplete="off" spellcheck="false" aria-label="Alias" placeholder="ALIAS" value="' + esc(alias) + '"><button type="submit">Post</button></form>' : "") +
-      '<p class="olb-m" aria-live="polite">' + (score ? "Post it to the global top 10? Optional." : "") + "</p>" +
-      "<h3>Top 10</h3><ol>" + rows(game, list) + "</ol>" +
-      '<div class="olb-f"><span>Stores your alias, score and a daily IP hash. <a href="/privacy/" target="_top">Privacy</a></span><button type="button" class="g">' + (score ? "Not now" : "Close") + "</button></div>" +
+      (score && list ? '<form><input maxlength="8" autocomplete="off" spellcheck="false" aria-label="Alias" placeholder="ALIAS" value="' + esc(alias) + '"><button type="submit">Post</button></form>' : "") +
+      (list ? '<p class="olb-m" aria-live="polite">' + (score ? "Post it to the global top 10? Optional." : "") + "</p>" : "") +
+      (score ? '<div class="olb-s"><button type="button" class="s">Share my score</button><span aria-live="polite"></span></div>' : "") +
+      (list ? "<h3>Top 10</h3><ol>" + rows(game, list) + "</ol>" : "") +
+      '<div class="olb-f"><span>' + (list ? 'Stores your alias, score and a daily IP hash. <a href="/privacy/" target="_top">Privacy</a>' : "") + '</span><button type="button" class="g">' + (score ? "Not now" : "Close") + "</button></div>" +
       "</div>";
 
     // Keep taps and keys inside the sheet from reaching the game underneath
@@ -97,6 +110,19 @@
     });
     function close() { root.remove(); }
     root.querySelector(".olb-f button").addEventListener("click", close);
+
+    var sb = root.querySelector(".olb-s button");
+    if (sb) {
+      var ss = root.querySelector(".olb-s span");
+      sb.addEventListener("click", function () {
+        if (!window.OLShare) { ss.textContent = "Sharing isn't ready yet. Try again in a moment."; return; }
+        sb.disabled = true;
+        window.OLShare.share({ game: game, score: fmt(game, score), label: b.label }).then(function (r) {
+          sb.disabled = false;
+          ss.textContent = r === "copied" ? "Link copied. Paste it anywhere." : r === "failed" ? "Couldn't share from this browser." : "";
+        });
+      });
+    }
 
     var form = root.querySelector("form"), msg = root.querySelector(".olb-m"), ol = root.querySelector("ol");
     if (form) {
@@ -123,6 +149,7 @@
       });
       setTimeout(function () { try { input.focus({ preventScroll: true }); } catch (e) {} }, 50);
     }
+    else if (sb) setTimeout(function () { try { sb.focus({ preventScroll: true }); } catch (e) {} }, 50);
     document.body.appendChild(root);
   }
 
@@ -133,7 +160,7 @@
       var key = "olboard_best_" + game, prev = Number(store(key)) || 0;
       if (score <= prev) return;
       store(key, String(score));           // offered once per new best, posted or not
-      top(game).then(function (list) { if (list) open(game, score, list); });
+      top(game).then(function (list) { open(game, score, list); });
     },
     show: function (game) {
       if (!BOARDS[game]) return;

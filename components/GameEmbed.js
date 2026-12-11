@@ -23,7 +23,7 @@ export default function GameEmbed({ game }) {
           className="frame"
           src={src}
           title={game.title}
-          allow="fullscreen; gamepad; autoplay; accelerometer; gyroscope"
+          allow="fullscreen; gamepad; autoplay; accelerometer; gyroscope; web-share; clipboard-write"
         />
       </div>
       <div className="frameActions">
