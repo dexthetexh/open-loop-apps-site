@@ -56,7 +56,7 @@ export function showTitle(g: GameScene) {
     h('p', { class: 'lede' }, 'You\'re the Bearer. You can\'t stay dead. Walk out into a fading world, lay the dead to rest, and decide what the living get to keep.'),
     has ? h('div', { class: 'stats' },
       h('div', {}, h('b', {}, String(s.level)), h('span', {}, 'Level')),
-      h('div', {}, h('b', {}, String(s.expeditions)), h('span', {}, 'Expeditions')),
+      h('div', {}, h('b', {}, String(s.expeditions)), h('span', {}, 'Guardians beaten')),
       h('div', {}, h('b', {}, `${echoesResolved(s)}`), h('span', {}, 'Echoes laid to rest')),
     ) : '',
     h('div', { class: 'stack' },

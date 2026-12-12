@@ -117,7 +117,8 @@ export class GameScene extends Phaser.Scene {
   // ---------------------------------------------------------------- camera and pointer
   fitCamera() {
     const w = this.scale.width, h = this.scale.height;
-    this.baseZoom = clamp(Math.min(w / 1100, h / 640), 0.48, 1.7);
+    // Portrait phones: show less of the room so the hero and enemies stay readable (camera follows the player).
+    this.baseZoom = h > w ? clamp(Math.min(w / 620, h / 900), 0.7, 1.7) : clamp(Math.min(w / 1100, h / 640), 0.48, 1.7);
     this.cameras.main.setZoom(this.baseZoom);
   }
 
@@ -288,7 +289,7 @@ export class GameScene extends Phaser.Scene {
     this.initDust('archive');
     audio.setPlace('archive');
     ui.setTouchMode('hub');
-    if (this.save.expeditions > 0) this.bark('home', 0.6, undefined, 1500);
+    if (this.save.expeditions + this.save.deaths > 0) this.bark('home', 0.6, undefined, 1500);
   }
 
   addPillar(x: number, y: number) {
