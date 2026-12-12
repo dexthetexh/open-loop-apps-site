@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { Actor, AnimBank, AttackSpec, Companion, Enemy } from '../actors';
 import { audio } from '../audio';
 import {
-  BIOMES, BiomeId, COMPANIONS, CompanionId, ECHOES, Echo, ENEMIES, EnemyKind, LORE, ModifierId, MODIFIERS, PLAYER, RECIPES, Recipe,
+  BARKS, BarkEvent, BIOMES, BiomeId, COMPANIONS, CompanionId, ECHOES, Echo, ENEMIES, EnemyKind, LORE, ModifierId, MODIFIERS, PLAYER, RECIPES, Recipe,
   ROOM_SIZE, ROOMS_PER_EXPEDITION, STANCES, StanceId, THREAT, modById, BIOME_IDS, INGREDIENTS,
 } from '../data';
 import { input } from '../input';
@@ -73,6 +73,10 @@ export class GameScene extends Phaser.Scene {
   mouseAimT = 0;
   nearProp: Prop | null = null;
   texts: Phaser.GameObjects.Text[] = [];
+  barkText: Phaser.GameObjects.Text | null = null;
+  barkWho: Companion | null = null;
+  barkCd = 0;
+  hurtBarked = false;
   hintsShown = new Set<string>();
   baseZoom = 1;
 
@@ -158,6 +162,7 @@ export class GameScene extends Phaser.Scene {
     this.enemies.forEach((e) => e.destroy()); this.enemies = [];
     this.projs = []; this.marks = []; this.patches = []; this.pickups = []; this.fx = []; this.pillars = []; this.props = [];
     this.texts.forEach((t) => t.destroy()); this.texts = [];
+    this.barkText?.destroy(); this.barkText = null; this.barkWho = null; this.hurtBarked = false; this.barkCd = 0;
     this.gGround.clear(); this.gFx.clear(); this.gBlade.clear();
   }
 
@@ -283,6 +288,7 @@ export class GameScene extends Phaser.Scene {
     this.initDust('archive');
     audio.setPlace('archive');
     ui.setTouchMode('hub');
+    if (this.save.expeditions > 0) this.bark('home', 0.6, undefined, 1500);
   }
 
   addPillar(x: number, y: number) {
@@ -330,6 +336,7 @@ export class GameScene extends Phaser.Scene {
       this.time.delayedCall(900, () => this.spawnGuardian());
       audio.setPlace('guardian');
     } else {
+      this.bark('start', run.room === 0 ? 1 : 0.35, undefined, 1200);
       run.waves = this.planWaves(run);
       run.pending = 1;
       this.time.delayedCall(500, () => { if (this.run !== run) return; run.pending -= 1; this.spawnWave(); });
@@ -477,11 +484,14 @@ export class GameScene extends Phaser.Scene {
     run.guardian = g;
     ui.banner(ENEMIES[kind].name, kind === 'bellkeeper' ? 'It has kept the hours alone for a very long time.' : kind === 'mourner' ? 'She never left the graveside.' : 'It still guards the gate.');
     audio.sfx('toll');
+    this.bark('guardian', 1, undefined, 1600);
   }
 
   // ---------------------------------------------------------------- main loop
   update(_t: number, deltaMs: number) {
     const dtReal = Math.min(deltaMs, 50);
+    if (this.barkCd > 0) this.barkCd -= dtReal;
+    if (this.barkText && this.barkWho) this.barkText.setPosition(isoX(this.barkWho.x, this.barkWho.y), isoY(this.barkWho.x, this.barkWho.y) - 92);
     input.update();
     audio.tick(dtReal);
     if (this.mode === 'title' || !this.player) { this.drawDust(dtReal); return; }
@@ -1096,6 +1106,7 @@ export class GameScene extends Phaser.Scene {
     audio.sfx('hurt');
     if (this.save.settings.shake) this.cameras.main.shake(120, 0.004);
     this.floatText(p.x, p.y, String(Math.round(d)), '#ff7a70');
+    if (!this.hurtBarked && p.hp > 0 && p.hp < this.ps.maxHp * 0.3) { this.hurtBarked = true; this.bark('hurt', 0.9); }
     if (p.state !== 'heavy' || p.stateT > PLAYER.heavy.windup + PLAYER.heavy.active) {
       p.setState('hurt'); p.play('hurt', { force: true });
       const a = angleTo(fromX, fromY, p.x, p.y);
@@ -1122,6 +1133,7 @@ export class GameScene extends Phaser.Scene {
     if (c.hp <= 0) {
       c.hp = 0; c.downT = 7000; c.sprite.setAlpha(0.25); c.glow.setAlpha(0.05);
       ui.toast(`${c.def.name} fades for a moment.`, 2200);
+      this.bark('down', 0.8, undefined, 300);
     }
   }
 
@@ -1479,6 +1491,7 @@ export class GameScene extends Phaser.Scene {
     if (run.echoSpot && dist(run.echoSpot.x, run.echoSpot.y, this.player.x, this.player.y) < 44) {
       const spot = run.echoSpot; run.echoSpot = null;
       this.player.setState('idle');
+      this.bark('echo', 0.5);
       menus.echoVignette(this, run.offer.echo!, () => { run.echoDone = true; (spot as any).g?.destroy(); });
     }
     if (run.doorOpen && dist(this.door.x, this.door.y, this.player.x, this.player.y) < 88) {
@@ -1491,6 +1504,7 @@ export class GameScene extends Phaser.Scene {
   onRoomCleared() {
     const run = this.run!;
     audio.sfx('door');
+    this.bark('clear', 0.75, undefined, 700);
     this.time.delayedCall(500, () => {
       const glow = (this as any).doorGlow as Phaser.GameObjects.Ellipse;
       this.tweens.add({ targets: glow, alpha: 0.45, duration: 600 });
@@ -1803,6 +1817,31 @@ export class GameScene extends Phaser.Scene {
       else if (f.kind === 'cut' && f.pts) { g.lineStyle(10 * a + 2, f.color, 0.9 * a); for (let i = 1; i < f.pts.length; i++) g.lineBetween(isoX(f.pts[i - 1][0], f.pts[i - 1][1]), isoY(f.pts[i - 1][0], f.pts[i - 1][1]) - 20, isoX(f.pts[i][0], f.pts[i][1]), isoY(f.pts[i][0], f.pts[i][1]) - 20); }
     }
     this.fx = this.fx.filter((f) => f.t < f.life);
+  }
+
+  /** A companion says something short. `chance` keeps the banter from getting chatty. */
+  bark(ev: BarkEvent, chance = 1, who?: Companion, delay = 0) {
+    if (this.barkCd > 0 || Math.random() > chance) return;
+    const pool = this.companions.filter((c) => c.downT <= 0 && c !== who);
+    const c = who && who.downT <= 0 ? who : pool[Math.floor(Math.random() * pool.length)];
+    if (!c) return;
+    const lines = BARKS[c.def.id as CompanionId]?.[ev];
+    if (!lines?.length) return;
+    const line = lines[Math.floor(Math.random() * lines.length)];
+    this.barkCd = 7000;
+    this.time.delayedCall(delay, () => {
+      if (!this.companions.includes(c)) return;
+      this.barkText?.destroy();
+      const col = '#' + c.def.tint.toString(16).padStart(6, '0');
+      const t = this.add.text(isoX(c.x, c.y), isoY(c.x, c.y) - 92, line, {
+        fontFamily: 'Inter, system-ui, sans-serif', fontSize: '14px', fontStyle: 'italic', color: col,
+        stroke: '#0b0f1f', strokeThickness: 4, align: 'center', wordWrap: { width: 230 },
+      }).setOrigin(0.5, 1).setDepth(96000).setAlpha(0);
+      this.barkText = t; this.barkWho = c;
+      const life = 1800 + line.length * 45;
+      this.tweens.add({ targets: t, alpha: 1, duration: 160 });
+      this.tweens.add({ targets: t, alpha: 0, delay: life, duration: 400, onComplete: () => { if (this.barkText === t) { this.barkText = null; this.barkWho = null; } t.destroy(); } });
+    });
   }
 
   floatText(x: number, y: number, txt: string, color: string, size = 15) {

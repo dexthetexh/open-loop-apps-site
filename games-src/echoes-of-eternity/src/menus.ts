@@ -38,21 +38,22 @@ export function showTitle(g: GameScene) {
       saveLocal(s);
       ui.scene('The First Waking', [
         'You wake on cold stone with dust in your mouth and no name in it.',
-        'Shelves rise into the dark of the Hollow Archive, and every shelf is empty. Somewhere above you, a great mechanism turns with a sound like a held breath.',
-        'A cracked plaque at your feet reads only: BEARER. Your hand fits the sword beside it as if you had held it for a thousand years.',
-        'Two figures sit by a cold hearth, waiting. "There you are," says the woman with the rope. "We thought the Archive had forgotten you too."',
+        'Shelves rise into the dark. Every one is empty. Somewhere above, a giant mechanism turns, like the building is holding its breath.',
+        'A cracked plaque at your feet says BEARER. The sword beside it fits your hand like an old habit.',
+        'Two figures wait by a cold hearth. "There you are," says the woman with the rope. "We thought the Archive forgot you too."',
+        '"I forget things all the time," says the man with the lantern. "It\'s not so bad. Sorry, who are you?"',
       ], () => {
         ui.toast(isTouch() ? 'Walk to the Map Table and tap Use to choose where to go.' : 'Walk to the Map Table (WASD) and press E to choose where to go.', 6000);
       }, 'Echoes of Eternity');
     } else {
       const away = Date.now() - s.lastPlayed;
-      if (away > 1000 * 60 * 60 * 8) ui.toast('While you were away, the Archive kept your place. The hearth is warm.', 4000);
+      if (away > 1000 * 60 * 60 * 8) ui.toast('You\'re back. The Archive kept your place. Somebody kept the fire going.', 4000);
     }
   };
   const content = h('div', { class: 'title' },
     h('p', { class: 'kicker' }, 'A neverending story of memory and loss'),
     h('h1', { class: 'wordmark' }, 'Echoes ', h('span', {}, 'of'), ' Eternity'),
-    h('p', { class: 'lede' }, 'You are the Bearer, who cannot stay dead. Walk out from the Hollow Archive into a fading world, set the dead to rest, and decide what the living keep.'),
+    h('p', { class: 'lede' }, 'You\'re the Bearer. You can\'t stay dead. Walk out into a fading world, lay the dead to rest, and decide what the living get to keep.'),
     has ? h('div', { class: 'stats' },
       h('div', {}, h('b', {}, String(s.level)), h('span', {}, 'Level')),
       h('div', {}, h('b', {}, String(s.expeditions)), h('span', {}, 'Expeditions')),
@@ -427,7 +428,7 @@ export function showSummary(g: GameScene, r: RunResult, done: () => void) {
   const s = g.save;
   let close = () => {};
   const title = r.outcome === 'victory' ? 'The guardian rests' : r.outcome === 'retreat' ? 'You come home early' : 'You fall';
-  const lede = r.outcome === 'victory' ? `The ${BIOMES[r.biome].name} breathes a little easier.` : r.outcome === 'retreat' ? 'You walk back to the Archive with what you found.' : 'The floor of the Archive is cold and familiar. It remembered you again. What you carried is gone, but what you learned stays.';
+  const lede = r.outcome === 'victory' ? `The ${BIOMES[r.biome].name} breathes a little easier. So do you.` : r.outcome === 'retreat' ? 'You walk home with what you found. Discretion, valour, and so on.' : 'Cold stone, familiar ceiling. The Archive remembered you again. What you carried is gone. What you learned stays.';
   const ing = Object.entries(r.ingredients);
   close = ui.open(h('div', {},
     h('h2', {}, title),
