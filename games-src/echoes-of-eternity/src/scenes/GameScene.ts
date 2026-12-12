@@ -30,6 +30,8 @@ interface Prop { id: 'map' | 'hearth' | 'shelves' | 'stone'; x: number; y: numbe
 
 const SQ2 = Math.SQRT2;
 
+const DEBUG = /[?&]debug\b/.test(location.search);
+
 export class GameScene extends Phaser.Scene {
   bank!: AnimBank;
   save!: SaveData;
@@ -509,6 +511,17 @@ export class GameScene extends Phaser.Scene {
     this.drawDust(dt);
     this.updateCamera(dtReal);
     this.updateHud();
+    if (DEBUG) this.drawDebug();
+  }
+
+  drawDebug() {
+    let el = document.getElementById('dbg');
+    if (!el) { el = document.createElement('pre'); el.id = 'dbg'; el.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;margin:0;padding:6px 8px;font:11px monospace;color:#9ff;background:rgba(0,0,0,.7);pointer-events:none;white-space:pre'; document.body.appendChild(el); }
+    const r = this.run;
+    const en = this.enemies.map((e) => `${e.kind}${e.dead ? '†' : ''}${e.spawnT > 0 ? '~' : ''}${e.finisher ? '!' : ''}@${Math.round(e.x)},${Math.round(e.y)} hp${Math.round(e.hp)} ${e.state}`).join('\n  ');
+    el.textContent = `mode ${this.mode} paused ${this.paused} ui ${ui.isOpen} ts ${this.timeScale.toFixed(2)} fps ${Math.round(this.game.loop.actualFps)}\n` +
+      (r ? `room ${r.room} wave ${r.wave}/${r.waves.length} pending ${r.pending} cleared ${r.cleared} door ${r.doorOpen} ended ${r.ended} kills ${r.kills}\n` : '') +
+      `player ${Math.round(this.player?.x ?? 0)},${Math.round(this.player?.y ?? 0)} ${this.player?.state} hp ${Math.round(this.player?.hp ?? 0)}\nenemies ${this.enemies.length}\n  ${en}`;
   }
 
   updateCamera(dtReal: number) {
@@ -1828,7 +1841,7 @@ export class GameScene extends Phaser.Scene {
       this.hintsShown.add('controls');
       const msg = dev === 'touch' ? 'Move with your left thumb. Strike, Heavy and Dodge are on the right.'
         : dev === 'pad' ? 'Left stick moves. A strikes, X heavy, B dodges, Y pulses. Hold LB for the command wheel.'
-        : 'WASD moves. Space or click strikes, E or right-click is heavy, Shift dodges, Q pulses.';
+        : `WASD moves. Space or click strikes, E or right-click is heavy, Shift dodges${this.run!.offer.mod === 'glass-silence' ? '' : ', Q pulses'}.`;
       this.time.delayedCall(1200, () => ui.toast(msg, 6000));
       this.time.delayedCall(8000, () => ui.toast(dev === 'touch' ? 'Tap Wheel to slow time and change stance. Fill Focus to draw a cut.' : 'Tab opens the command wheel and slows time. When Focus is half full, press F to draw a cut.', 6000));
     }

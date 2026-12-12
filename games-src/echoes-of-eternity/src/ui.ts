@@ -191,7 +191,7 @@ export const ui = {
     $('stance').textContent = d.stance;
     $('stance').style.borderColor = d.stanceColor;
     $('room').textContent = d.room;
-    $('run-frag').textContent = d.inRun ? `${d.fragments} fragments` : '';
+    $('run-frag').textContent = d.inRun ? `${d.fragments} fragment${d.fragments === 1 ? '' : 's'}` : '';
     const comp = $('comps');
     comp.innerHTML = '';
     d.companions.forEach((c) => comp.appendChild(h('div', { class: 'comp' + (c.down ? ' down' : '') }, h('span', { style: { color: c.color } }, c.name), h('i', {}, h('b', { style: { width: `${(c.hp / c.max) * 100}%`, background: c.color } })))));
