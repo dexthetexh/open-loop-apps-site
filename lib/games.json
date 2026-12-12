@@ -1,5 +1,16 @@
 [
   {
+    "slug": "echoes-of-eternity",
+    "title": "Echoes of Eternity",
+    "tagline": "A melancholy isometric action RPG. You cannot stay dead.",
+    "description": "You are the Bearer, who wakes again after every death. Rest in the Hollow Archive, cook at the hearth, then lead your companions into the Sundered Reach to recover lost memories. Real-time combat with a slowed command wheel, companions whose stories end, and a world that heals or falls with your choices. Progress saves on this device and can sync to another with a code.",
+    "genre": "RPG",
+    "controls": ["WASD or arrows to move, Space or click to strike, E or right-click for a heavy blow", "Shift to dodge, Q for a pulse, F to draw a Focus Cut, Tab for the command wheel", "Touch: drag on the left to move, buttons on the right", "Gamepad supported"],
+    "frame": "landscape",
+    "accent": "#7ff3ff",
+    "platforms": { "web": true }
+  },
+  {
     "slug": "reelloop",
     "title": "ReelLoop",
     "tagline": "Cozy trophy fishing with crisp haptics.",

@@ -1,0 +1,16 @@
+{
+  "name": "Echoes of Eternity",
+  "short_name": "Echoes",
+  "description": "A melancholy isometric action RPG. You are the Bearer, who cannot stay dead.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b0f1f",
+  "theme_color": "#0b0f1f",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
