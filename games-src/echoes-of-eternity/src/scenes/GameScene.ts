@@ -1722,6 +1722,11 @@ export class GameScene extends Phaser.Scene {
       g.lineStyle(2, 0x7ff3ff, 0.75); this.ell(g, this.player.x, this.player.y, 20, false);
       g.fillStyle(0x7ff3ff, 0.12); this.ell(g, this.player.x, this.player.y, 20, true);
     }
+    // Each companion gets a soft ring in their own colour, so they're easy to tell apart on any renderer.
+    for (const c of this.companions) {
+      if ((c as any).hp !== undefined && (c as any).hp <= 0) continue;
+      g.lineStyle(1.5, c.def.tint, 0.55); this.ell(g, c.x, c.y, 16, false);
+    }
     if (this.mode === 'hub') {
       if (this.nearProp) { g.lineStyle(2, 0x7ff3ff, 0.5); this.ell(g, this.nearProp.x, this.nearProp.y, 70, false); }
       return;
