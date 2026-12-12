@@ -539,7 +539,7 @@ export class GameScene extends Phaser.Scene {
     this.movePlayer(dt, 1);
     // Companions idle around the hearth and glance at you.
     for (const c of this.companions) { c.face(this.player.x - c.x, this.player.y - c.y, 30); c.play('idle'); c.sync(); }
-    let near: Prop | null = null; let best = 90;
+    let near: Prop | null = null; let best = 115;
     for (const p of this.props) { const d = dist(p.x, p.y, this.player.x, this.player.y); if (d < best + (p.id === 'map' ? 40 : 0)) { best = d; near = p; } }
     this.nearProp = near;
     const verb = input.device === 'touch' ? 'Tap Use' : input.device === 'pad' ? 'Press A' : 'Press E';
@@ -1481,7 +1481,7 @@ export class GameScene extends Phaser.Scene {
       this.player.setState('idle');
       menus.echoVignette(this, run.offer.echo!, () => { run.echoDone = true; (spot as any).g?.destroy(); });
     }
-    if (run.doorOpen && dist(this.door.x, this.door.y, this.player.x, this.player.y) < 60) {
+    if (run.doorOpen && dist(this.door.x, this.door.y, this.player.x, this.player.y) < 88) {
       run.doorOpen = false;
       this.player.y += 40;
       menus.pathChoice(this, (choice) => this.nextRoom(choice));
@@ -1494,6 +1494,10 @@ export class GameScene extends Phaser.Scene {
     this.time.delayedCall(500, () => {
       const glow = (this as any).doorGlow as Phaser.GameObjects.Ellipse;
       this.tweens.add({ targets: glow, alpha: 0.45, duration: 600 });
+      const dx = isoX(this.door.x, this.door.y + 18), dy = isoY(this.door.x, this.door.y + 18);
+      const beam = this.add.rectangle(dx, dy - 90, 46, 180, 0xf0c26a, 0).setBlendMode(Phaser.BlendModes.ADD).setDepth(dy - 1);
+      this.world.push(beam);
+      this.tweens.add({ targets: beam, alpha: { from: 0.12, to: 0.32 }, duration: 900, yoyo: true, repeat: -1 });
       run.doorOpen = true;
       ui.toast(run.room === ROOMS_PER_EXPEDITION - 1 ? 'The way to the guardian is open.' : 'The far door opens.', 2400);
     });
@@ -1698,6 +1702,11 @@ export class GameScene extends Phaser.Scene {
   drawGround(_dt: number) {
     const g = this.gGround;
     g.clear();
+    // A bright ring marks the Bearer so the hero never gets lost among companions.
+    if (this.player && this.player.hp > 0) {
+      g.lineStyle(2, 0x7ff3ff, 0.75); this.ell(g, this.player.x, this.player.y, 20, false);
+      g.fillStyle(0x7ff3ff, 0.12); this.ell(g, this.player.x, this.player.y, 20, true);
+    }
     if (this.mode === 'hub') {
       if (this.nearProp) { g.lineStyle(2, 0x7ff3ff, 0.5); this.ell(g, this.nearProp.x, this.nearProp.y, 70, false); }
       return;
@@ -1720,6 +1729,20 @@ export class GameScene extends Phaser.Scene {
     for (const m of this.marks) { const t = clamp(m.t / m.at, 0, 1); g.lineStyle(2, 0xf0c26a, 0.8); this.ell(g, m.x, m.y, m.r, false); g.fillStyle(0xf0c26a, 0.25); this.ell(g, m.x, m.y, m.r * t, true); }
     for (const pa of this.patches) { g.fillStyle(0xff7a3a, 0.22); this.ell(g, pa.x, pa.y, pa.r, true); g.lineStyle(1, 0xffa060, 0.5); this.ell(g, pa.x, pa.y, pa.r, false); }
     for (const pk of this.pickups) { g.fillStyle(0xf0c26a, 0.5 + 0.3 * Math.sin(pk.t / 150)); this.ell(g, pk.x, pk.y, 10, true); }
+    // guide arrow toward an open door (or the Echo)
+    const run = this.run;
+    const goal = run?.echoSpot ? run.echoSpot : run?.doorOpen ? this.door : null;
+    if (goal && this.player && dist(goal.x, goal.y, this.player.x, this.player.y) > 110) {
+      const a = angleTo(this.player.x, this.player.y, goal.x, goal.y);
+      const pulse = 0.55 + 0.35 * Math.sin(this.time.now / 220);
+      const col = run?.echoSpot ? 0x7ff3ff : 0xf0c26a;
+      for (let i = 0; i < 3; i++) {
+        const d0 = 58 + i * 18, px = this.player.x + Math.cos(a) * d0, py = this.player.y + Math.sin(a) * d0;
+        const l = { x: px + Math.cos(a + 2.4) * 12, y: py + Math.sin(a + 2.4) * 12 }, r = { x: px + Math.cos(a - 2.4) * 12, y: py + Math.sin(a - 2.4) * 12 };
+        g.lineStyle(3, col, pulse * (1 - i * 0.25));
+        g.beginPath(); g.moveTo(isoX(l.x, l.y), isoY(l.x, l.y)); g.lineTo(isoX(px, py), isoY(px, py)); g.lineTo(isoX(r.x, r.y), isoY(r.x, r.y)); g.strokePath();
+      }
+    }
     // broken / break meters under enemies
     for (const e of this.enemies) {
       if (e.dead || e.spawnT > 0 || e.def.guardian) continue;

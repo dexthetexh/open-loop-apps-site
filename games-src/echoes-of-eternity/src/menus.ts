@@ -383,16 +383,19 @@ export function pathChoice(g: GameScene, pick: (c: 'mend' | 'forage' | 'search' 
   const guardianNext = next === 4;
   let close = () => {};
   const p = g.player;
-  const choose = (c: 'mend' | 'forage' | 'search' | 'home') => { close(); pick(c); };
+  const keys: Record<string, 'mend' | 'forage' | 'search'> = { Digit1: 'mend', Digit2: 'forage', Digit3: 'search', Numpad1: 'mend', Numpad2: 'forage', Numpad3: 'search' };
+  const onKey = (e: KeyboardEvent) => { const c = keys[e.code]; if (c) { e.preventDefault(); choose(c); } };
+  const choose = (c: 'mend' | 'forage' | 'search' | 'home') => { document.removeEventListener('keydown', onKey); close(); pick(c); };
+  document.addEventListener('keydown', onKey);
   const b = BIOMES[run.offer.biome];
   close = ui.open(h('div', {},
     h('p', { class: 'kicker' }, `${b.name} · ${guardianNext ? 'Before the guardian' : `Chamber ${next + 1} of 4 ahead`}`),
     h('h2', {}, guardianNext ? `${guardianName(run.offer.biome)} waits beyond` : 'A quiet moment'),
     h('p', { class: 'lede' }, `Health ${Math.ceil(p.hp)} of ${g.ps.maxHp}. Carrying ${run.fragments} fragments${Object.keys(run.ingredients).length ? ' and some ingredients' : ''}.`),
     h('div', { class: 'cards three' },
-      h('button', { class: 'card', onclick: () => choose('mend') }, h('div', { class: 'glyph heal' }, '+'), h('strong', {}, 'Mend'), h('small', {}, 'Restore 40% of your health. Companions recover fully.')),
-      h('button', { class: 'card', onclick: () => choose('forage') }, h('div', { class: 'glyph' }, 'F'), h('strong', {}, 'Forage'), h('small', {}, `Gather two to four ingredients: ${b.ingredients.map((k) => INGREDIENTS[k].name).join(', ')}.`)),
-      h('button', { class: 'card', onclick: () => choose('search') }, h('div', { class: 'glyph' }, 'S'), h('strong', {}, 'Search'), h('small', {}, 'Look through the ruins for three to five fragments.')),
+      h('button', { class: 'card', onclick: () => choose('mend') }, h('div', { class: 'glyph heal' }, '1'), h('strong', {}, 'Mend'), h('small', {}, 'Restore 40% of your health. Companions recover fully.')),
+      h('button', { class: 'card', onclick: () => choose('forage') }, h('div', { class: 'glyph' }, '2'), h('strong', {}, 'Forage'), h('small', {}, `Gather two to four ingredients: ${b.ingredients.map((k) => INGREDIENTS[k].name).join(', ')}.`)),
+      h('button', { class: 'card', onclick: () => choose('search') }, h('div', { class: 'glyph' }, '3'), h('strong', {}, 'Search'), h('small', {}, 'Look through the ruins for three to five fragments.')),
     ),
     h('div', { class: 'row' }, btn({ label: 'Go home with what you carry', small: true, onClick: () => choose('home') })),
   ), { wide: true });

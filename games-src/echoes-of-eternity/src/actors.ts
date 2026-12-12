@@ -172,7 +172,16 @@ export class Companion extends Actor {
     super(scene, bank, 'bearer', x, y, 13, 80, 0.47, 0.6);
     this.def = def; this.slot = slot;
     this.baseTint = def.tint;
-    this.sprite.setTint(def.tint).setAlpha(0.88);
+    // Shift the shared hooded sprite's hue so each companion reads at a glance.
+    const col = Phaser.Display.Color.IntegerToColor(def.tint);
+    const fx = (this.sprite as any).preFX?.addColorMatrix?.();
+    if (fx) {
+      fx.hue(col.h * 360 - 228);
+      fx.saturate(0.35, true);
+      fx.brightness(1.25, true);
+    } else {
+      this.sprite.setTint(def.tint);
+    }
     this.glow = scene.add.ellipse(0, 0, 70, 30, def.tint, 0.18).setDepth(-399).setBlendMode(Phaser.BlendModes.ADD);
   }
   sync() { super.sync(); this.glow?.setPosition(this.shadow.x, this.shadow.y); }
