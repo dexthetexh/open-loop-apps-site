@@ -7,7 +7,7 @@
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <meta name="application-name" content="Packet Runner (Open Loop Apps)">
 <meta name="author" content="Open Loop Apps">
-<meta name="description" content="Endless arcade subnetting: tap the right mask, prefix, wildcard, network ID or broadcast before the fuse burns down.">
+<meta name="description" content="Endless arcade subnetting and IPv6: tap the right mask, prefix, wildcard, network ID, broadcast or IPv6 form before the fuse burns down.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#05060f">
 <link rel="preload" href="fonts/orbitron-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -57,11 +57,12 @@ h1,h2,.hud b,.btn,.ask{font-family:Orbitron,system-ui,sans-serif}
 .board small{display:block;color:var(--dim);margin-top:8px;font-size:13px}
 </style>
 <section id="start">
-  <div class="title"><h1>Packet Runner</h1><p>Subnetting tier · endless arcade</p></div>
+  <div class="title"><h1>Packet Runner</h1><p>Subnetting + IPv6 · endless arcade</p></div>
   <ul class="rules">
     <li>Tap the right answer before the <b>fuse</b> burns down.</li>
     <li>Answer in time to keep your <b>combo</b>. Running out of time drops the combo, nothing else.</li>
     <li>A wrong answer costs <b>1 TTL</b>. At TTL 0 the run is over. Every 15-answer combo refills 1 TTL.</li>
+    <li><b>IPv6</b> packets join at level 3, with a little extra time to read them.</li>
   </ul>
   <div class="cta"><button class="btn" id="go">Insert coin</button><button class="btn" id="mute" aria-pressed="false">Sound on</button></div>
   <div class="board"><h2>High scores</h2><ol id="b1"></ol><small>Scores are saved in this browser only.</small></div>
@@ -104,6 +105,9 @@ h1,h2,.hud b,.btn,.ask{font-family:Orbitron,system-ui,sans-serif}
 @keyframes sh{from{transform:translateX(-4px) rotate(-6deg)}to{transform:translateX(4px) rotate(6deg)}}
 @keyframes gin{from{opacity:0;scale:.3}}
 .msg{min-height:1.5em;text-align:center;color:var(--dim);font-size:14px}
+.card.v6 .top{font-size:clamp(17px,5.2vw,30px)}
+.card.v6::before{content:"IPv6";position:absolute;right:10px;top:8px;font:800 12px Orbitron,sans-serif;color:var(--warn);letter-spacing:.08em}
+.grid.v6 .ans{font-size:clamp(12px,3.5vw,17px);padding-top:20px}
 </style>
 <section id="play" hidden>
   <div class="hud">
@@ -162,8 +166,31 @@ function prefixes(L){if(L<=2)return[8,16,24];if(L<=4)return[8,16,24,25,26,27,28,
 function types(L){const t=['c2m','m2c','net'];if(L>=2)t.push('bc','hosts');if(L>=3)t.push('c2w','w2c','netm');return t}
 const near=(c,ds)=>ds.map(d=>c+d).filter(x=>x>=8&&x<=30&&x!==c);
 
+/* IPv6 packets join at level 3 (20% of packets), more types at 4 and 5 (25% from level 5).
+   An address is 8 hextets (0-65535). Shortest form follows RFC 5952: lowercase, no leading zeros,
+   :: replaces the one longest run of 2+ zero hextets. Generated addresses always have a unique longest run. */
+function types6(L){if(L<3)return[];const t=['v6type','v6exp'];if(L>=4)t.push('v6short','v6net');if(L>=5)t.push('v6sub');return t}
+const hx=n=>n.toString(16);
+const full6=h=>h.map(x=>hx(x).padStart(4,'0')).join(':');
+const join6=(h,s,l,f=hx)=>l>=2?h.slice(0,s).map(f).join(':')+'::'+h.slice(s+l).map(f).join(':'):h.map(f).join(':');
+function zrun(h){let s=-1,l=0;for(let i=0;i<8;){if(h[i]){i++;continue}let j=i;while(j<8&&!h[j])j++;if(j-i>l){s=i;l=j-i}i=j}return[s,l]}
+const short6=h=>{const[s,l]=zrun(h);return join6(h,s,l)};
+const h16=()=>pick([R(1,15),R(16,255),R(256,4095),R(4096,65535),R(1,255)*256]);   /* never 0 */
+const gua1=()=>pick([0x2400,0x2600,0x2800,0x2a00,0x2c00])+R(0,255);               /* RIR blocks inside 2000::/3, no documentation prefixes */
+const mask6=(h,p)=>h.map((x,i)=>{const b=Math.min(16,Math.max(0,p-16*i));return b?x&((0xffff<<(16-b))&0xffff):0});
+function addr6(k){
+  if(k==='l')return[0xfe80,0,0,0,h16(),h16(),h16(),h16()];
+  const h=[k==='u'?0xfd00+R(0,255):gua1()];for(let i=1;i<8;i++)h.push(h16());
+  const l=R(2,4),s=R(1,8-l);for(let i=s;i<s+l;i++)h[i]=0;
+  if(R(0,1)){const o=[];for(let i=1;i<8;i++)if(i<s-1||i>s+l)o.push(i);if(o.length)h[pick(o)]=0}   /* a lone 0 hextet, never next to the run */
+  return h}
+const T6={g:'Global unicast',l:'Link-local',u:'Unique local',m:'Multicast',lo:'Loopback',un:'Unspecified'};
+
 function makeQ(L){
-  const c=pick(prefixes(L)),t=pick(types(L));
+  const v6=types6(L);
+  const t=v6.length&&R(1,100)<=(L>=5?25:20)?pick(v6):pick(types(L));
+  if(t.startsWith('v6'))return pack(make6(L,t));
+  const c=pick(prefixes(L));
   const ip=rip(c),m=M(c),w=W(c),net=(ip&m)>>>0,bc=(net|w)>>>0,blk=w+1;
   let top,sub='',ask,ans,cand,fb;
   switch(t){
@@ -181,9 +208,48 @@ function makeQ(L){
     default:{const h=2**(32-c);top='/'+c;ask='Usable hosts per subnet?';ans=(h-2).toLocaleString('en-US');
       cand=[h,h/2-2,h*2-2,h-1,h/2,h*4-2].map(n=>n.toLocaleString('en-US'));fb=()=>(2**R(2,24)-2).toLocaleString('en-US')}
   }
+  return pack({top,sub,ask,ans,cand,fb});
+}
+function pack({top,sub='',ask,ans,cand,fb,v6=false}){
   const set=[...new Set(cand)].filter(x=>x!==ans);shuf(set);const d=set.slice(0,3);
   for(let g=0;d.length<3&&g<60;g++){const x=fb();if(x!==ans&&!d.includes(x))d.push(x)}
-  return{top,sub,ask,ans,opts:shuf([ans,...d])};
+  return{top,sub,ask,ans,v6,opts:shuf([ans,...d])};
+}
+function make6(L,t){
+  let top,sub='',ask,ans,cand,fb=()=>ans;
+  const z=n=>Array(n).fill(0),
+    alter=h=>{const g=h.slice(),i=pick([...g.keys()].filter(i=>g[i]));g[i]=(g[i]^(1<<4*R(0,3)))&65535;return g};
+  switch(t){
+    case'v6exp':{const h=addr6(pick(['g','g','u','l'])),[s,l]=zrun(h),a=h.slice(0,s),b=h.slice(s+l);
+      top=short6(h);ask='Full (expanded) form?';ans=full6(h);
+      cand=[full6([...a,...z(l+1),...b]),full6([...a,...z(l-1),...b]),h.map(x=>hx(x).padEnd(4,'0')).join(':')];
+      if(b.length)cand.push(full6([...a,b[0],...z(l),...b.slice(1)]));
+      if(a.length>1)cand.push(full6([...a.slice(0,-1),...z(l),a[a.length-1],...b]));
+      fb=()=>full6(alter(h));break}
+    case'v6short':{const h=addr6(pick(['g','g','u','l'])),[s,l]=zrun(h),b=h.slice(s+l),p=x=>h.slice(0,x).map(hx).join(':');
+      top=full6(h);ask='Shortest valid form?';ans=short6(h);
+      cand=[join6(h,s,l,x=>hx(x).padStart(4,'0')),join6(h,s,l,x=>hx(x).replace(/0+$/,'')||'0'),h.map(hx).join(':')];
+      if(b.length)cand.push(p(s)+'::'+b.slice(1).map(hx).join(':'));                  /* drops a hextet: another address */
+      const o=h.findIndex((x,i)=>!x&&(i<s||i>=s+l));
+      if(o>=0){cand.push(p(o)+'::'+h.slice(o+1).map(hx).join(':'));                     /* :: on the lone 0: valid but longer */
+        const[x,y]=o<s?[[o,1],[s,l]]:[[s,l],[o,1]];
+        cand.push(p(x[0])+'::'+h.slice(x[0]+x[1],y[0]).map(hx).join(':')+'::'+h.slice(y[0]+y[1]).map(hx).join(':'))}  /* two :: is invalid */
+      fb=()=>short6(alter(h));break}
+    case'v6type':{const k=pick(['g','g','l','l','u','u','m','m','lo','un']);
+      top=k==='lo'?'::1':k==='un'?'::':k==='m'
+        ?pick(['ff02::1','ff02::2','ff02::5','ff02::6','ff02::9','ff02::a','ff02::fb','ff05::1:3','ff02::1:ff'+hx(R(0,255)).padStart(2,'0')+':'+hx(R(1,65535))])
+        :short6(addr6(k));
+      ask='Address type?';ans=T6[k];cand=Object.values(T6);break}
+    case'v6net':{const p=L>=5?pick([48,56,64,64]):64,h=[gua1()];for(let i=1;i<8;i++)h.push(h16());
+      if(p===56)h[3]=R(1,255)*256+R(1,255);
+      top=short6(h)+'/'+p;ask='Network prefix?';ans=short6(mask6(h,p))+'/'+p;
+      cand=[short6(h)+'/'+p,...[p-8,p+8,p-16,p+16].map(q=>short6(mask6(h,q))+'/'+p),short6(mask6(h,p))+'/'+(p-16)];
+      fb=()=>{const g=h.slice();g[R(1,2)]=h16();return short6(mask6(g,p))+'/'+p};break}
+    default:{const[a,b]=pick([[48,64],[56,64],[52,64],[60,64],[48,56],[32,48]]),d=b-a,n=2**d,f=x=>x.toLocaleString('en-US');
+      top='/'+a+' → /'+b;ask='How many subnets?';ans=f(n);
+      cand=[f(n-2),f(n*2),f(n/2),f(d),f(2**(d+4)),f(2**Math.max(1,d-4))];fb=()=>f(2**R(2,20))}
+  }
+  return{top,sub,ask,ans,cand,fb,v6:true};
 }
 
 /* audio */
@@ -206,8 +272,11 @@ function board(el){const a=(online?remoteTop:load().sort((x,y)=>y.s-x.s)).slice(
   el.innerHTML=a.length?a.map((r,i)=>`<li><span>${i+1}.</span><span>${esc(r.a)}</span><span>${Number(r.s).toLocaleString('en-US')}</span></li>`).join(''):'<li><span></span><span>No scores yet</span><span></span></li>';
   el.nextElementSibling.textContent=online?'Global leaderboard · top 10':'Scores are saved in this browser only.'}
 
-/* timer: -1s/level in tier 1 (L1-2), -0.75s in tier 2 (L3-4, 25% slower), -0.65s in tier 3 (L5+, 35% slower); floor 4s */
-function secs(L){let s=12;for(let l=2;l<=L;l++)s-=l<=2?1:l<=4?.75:.65;return Math.max(4,s)}
+/* timer: -1s/level in tier 1 (L1-2), -0.75s in tier 2 (L3-4, 25% slower), -0.65s in tier 3 (L5+, 35% slower); floor 4s.
+   Easier start: 15% more time in L1-2, easing to 10% in L3 and 5% in L4, none from L5 on (L1 13.8s, L2 12.65s, L3 11.28s, L4 9.98s, L5 8.85s).
+   IPv6 packets get 25% more time on top: the addresses take longer to read. */
+const EASE=[0,.15,.15,.10,.05];
+function secs(L,v6){let s=12;for(let l=2;l<=L;l++)s-=l<=2?1:l<=4?.75:.65;s=Math.max(4,s)*(1+(EASE[L]||0));return v6?s*1.25:s}
 
 /* game */
 let L,score,combo,bestC,ttl,correct,cur,t0,dur,raf,locked,saved,runAt;
@@ -222,10 +291,11 @@ function pop(t){const p=document.createElement('div');p.className='pop';p.textCo
 function show(id){for(const s of['start','play','over'])$('#'+s).hidden=s!==id}
 function start(){L=1;score=0;combo=0;bestC=0;ttl=3;correct=0;saved=false;runAt=Date.now();show('play');beep(520,.12);next()}
 function next(){
-  const nl=1+Math.floor(correct/8);if(nl>L){L=nl;pop('LEVEL '+L);beep(880,.2,'triangle')}
-  dur=secs(L)*1000;cur=makeQ(L);
+  const nl=1+Math.floor(correct/8);if(nl>L){L=nl;pop('LEVEL '+L);beep(880,.2,'triangle');if(L===3)setTimeout(()=>pop('IPV6 UNLOCKED'),700)}
+  cur=makeQ(L);dur=secs(L,cur.v6)*1000;
+  $('#card').classList.toggle('v6',cur.v6);$('#grid').classList.toggle('v6',cur.v6);
   $('#top').textContent=cur.top;$('#sub').textContent=cur.sub;$('#ask').textContent=cur.ask;$('#msg').textContent='';
-  $('#grid').innerHTML=cur.opts.map((o,i)=>`<button class="ans" data-i="${i}"><kbd>${i+1}</kbd>${esc(o)}</button>`).join('');
+  $('#grid').innerHTML=cur.opts.map((o,i)=>`<button class="ans" data-i="${i}"><kbd>${i+1}</kbd>${esc(o).replace(/:/g,':<wbr>')}</button>`).join('');
   hud();locked=false;t0=performance.now();raf=requestAnimationFrame(tick);
 }
 function tick(now){
