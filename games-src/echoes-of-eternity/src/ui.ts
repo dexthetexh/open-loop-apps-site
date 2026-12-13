@@ -96,7 +96,7 @@ export const ui = {
     b.append(h('div', { class: 'banner-title' }, title), sub ? h('div', { class: 'banner-sub' }, sub) : '');
     b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
     clearTimeout((b as any)._t);
-    (b as any)._t = setTimeout(() => b.classList.remove('show'), ms);
+    (b as any)._t = setTimeout(() => { b.classList.remove('show'); (b as any)._t = setTimeout(() => { b.innerHTML = ''; }, 900); }, ms);
   },
 
   prompt(text: string | null) {

@@ -396,7 +396,7 @@ export class GameScene extends Phaser.Scene {
     s.meal = null;
     saveLocal(s);
     this.run = {
-      offer, room: cheat('boss') ? ROOMS_PER_EXPEDITION : 0, xp: 0, fragments: 0, ingredients: {}, meal, echoDone: false, waves: [], wave: 0,
+      offer, room: cheat('boss') ? ROOMS_PER_EXPEDITION : cheat('echo') ? 1 : 0, xp: 0, fragments: 0, ingredients: {}, meal, echoDone: false, waves: [], wave: 0,
       cleared: false, doorOpen: false, kills: 0, tollT: 9000, endT: 0, ended: false, echoSpot: null, guardian: null, pending: 0,
     };
     (this as any).carryHp = undefined;
