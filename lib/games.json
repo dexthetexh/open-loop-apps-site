@@ -75,7 +75,7 @@
     "slug": "packet-runner",
     "title": "Packet Runner",
     "tagline": "Endless arcade subnetting: beat the fuse.",
-    "description": "Tap the right subnet mask, CIDR prefix, wildcard mask, network ID, broadcast address or host count before the fuse burns down. Build combos, guard your TTL and push the level as the masks get harder.",
+    "description": "Tap the right subnet mask, CIDR prefix, wildcard mask, network ID, broadcast address or host count before the fuse burns down. IPv6 packets join at level 3: shortening and expanding addresses, address types and /64 prefixes. Build combos, guard your TTL and push the level as the masks get harder.",
     "genre": "Arcade",
     "controls": ["Tap the correct answer", "Keys 1-4 on keyboard, Enter to start"],
     "frame": "portrait",
