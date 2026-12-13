@@ -31,6 +31,9 @@ interface Prop { id: 'map' | 'hearth' | 'shelves' | 'stone'; x: number; y: numbe
 const SQ2 = Math.SQRT2;
 
 const DEBUG = /[?&]debug\b/.test(location.search);
+// Test-only switches. They work only on preview copies (pages.dev or localhost), never on the live site.
+const CHEATS = DEBUG && (/\.pages\.dev$/.test(location.hostname) || location.hostname === 'localhost');
+const cheat = (k: string) => CHEATS && new RegExp(`[?&]${k}\\b`).test(location.search);
 
 export class GameScene extends Phaser.Scene {
   bank!: AnimBank;
@@ -376,6 +379,7 @@ export class GameScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- expedition flow
   makeOffers(): Offer[] {
+    if (cheat('trust')) for (const st of Object.values(this.save.companions)) if (st.joined && !st.ended) st.trust = Math.max(st.trust, 6);
     const s = this.save;
     const r = rng(s.createdAt % 100000 + s.expeditions * 7919 + s.deaths * 131);
     const mods = MODIFIERS.slice();
@@ -392,7 +396,7 @@ export class GameScene extends Phaser.Scene {
     s.meal = null;
     saveLocal(s);
     this.run = {
-      offer, room: 0, xp: 0, fragments: 0, ingredients: {}, meal, echoDone: false, waves: [], wave: 0,
+      offer, room: cheat('boss') ? ROOMS_PER_EXPEDITION : 0, xp: 0, fragments: 0, ingredients: {}, meal, echoDone: false, waves: [], wave: 0,
       cleared: false, doorOpen: false, kills: 0, tollT: 9000, endT: 0, ended: false, echoSpot: null, guardian: null, pending: 0,
     };
     (this as any).carryHp = undefined;
@@ -1092,6 +1096,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   hurtPlayer(dmg: number, fromX: number, fromY: number) {
+    if (cheat('god')) return;
     const p = this.player;
     if (p.state === 'dead') return;
     if (this.iframeT > 0) {
