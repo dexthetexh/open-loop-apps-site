@@ -1,3 +1,4 @@
+import { CG, store } from './platform';
 import { BIOME_IDS, BiomeId, CompanionId, RegionState, SkillId, SKILLS, StanceId, ECHOES, Echo, COMPANIONS } from './data';
 
 export interface CompanionState { joined: boolean; trust: number; ended?: string; sceneSeen: number }
@@ -90,7 +91,7 @@ export function normalize(raw: any): SaveData {
 
 export function loadLocal(): SaveData | null {
   try {
-    const txt = localStorage.getItem(KEY);
+    const txt = store.getItem(KEY);
     if (!txt) return null;
     return normalize(JSON.parse(txt));
   } catch {
@@ -103,18 +104,18 @@ export function saveLocal(s: SaveData, bumpRev = true) {
   s.updatedAt = Date.now();
   s.lastPlayed = s.updatedAt;
   try {
-    localStorage.setItem(KEY, JSON.stringify(s));
+    store.setItem(KEY, JSON.stringify(s));
   } catch {
     /* storage full or blocked: the game keeps running from memory */
   }
 }
 
 export function backupLocal(s: SaveData) {
-  try { localStorage.setItem(BACKUP_KEY, JSON.stringify({ at: Date.now(), save: s })); } catch { /* ignore */ }
+  try { store.setItem(BACKUP_KEY, JSON.stringify({ at: Date.now(), save: s })); } catch { /* ignore */ }
 }
 
 export function wipeLocal() {
-  try { localStorage.removeItem(KEY); } catch { /* ignore */ }
+  try { store.removeItem(KEY); } catch { /* ignore */ }
 }
 
 // ---------- Derived values ----------
@@ -192,6 +193,7 @@ const API = (() => {
 })();
 
 async function call(method: string, body?: unknown, query = ''): Promise<any> {
+  if (CG) throw new Error('No sync service in this build.');
   const res = await fetch(API + query, {
     method,
     headers: body ? { 'content-type': 'application/json' } : undefined,

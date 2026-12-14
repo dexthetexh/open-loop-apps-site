@@ -108,4 +108,7 @@ export class Input {
 }
 
 export const input = new Input();
-export const isTouch = () => matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+let touchOverride: boolean | null = null;
+/** The platform's device info, when it gives one, decides touch controls. */
+export const setTouchOverride = (v: boolean | null) => { touchOverride = v; };
+export const isTouch = () => touchOverride ?? (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window);

@@ -10,6 +10,7 @@ import {
   syncCreate, syncPull, syncPush, tierFor, wipeLocal, xpForLevel, echoesResolved, backupLocal,
 } from './save';
 import { isTouch } from './input';
+import { CG } from './platform';
 
 const tabs = (names: string[], render: (i: number) => HTMLElement, start = 0) => {
   const body = h('div', { class: 'tab-body' });
@@ -33,7 +34,14 @@ export function showTitle(g: GameScene) {
     audio.setPlace('archive');
     close();
     g.mode = 'hub';
-    if (!has || !s.loreSeen.includes('waking')) {
+    const hint = () => ui.toast(isTouch() ? 'Walk to the Map Table and tap Use to choose where to go.' : 'Walk to the Map Table (WASD) and press E to choose where to go.', 6000);
+    if (CG && (!has || !s.loreSeen.includes('waking'))) {
+      // CrazyGames drops new players straight into play: the waking is told over the world, not in a scene.
+      s.loreSeen.push('waking');
+      saveLocal(s);
+      ui.banner('The First Waking', 'You can\'t stay dead. Two strangers kept the fire going.', 3600);
+      setTimeout(hint, 3800);
+    } else if (!has || !s.loreSeen.includes('waking')) {
       s.loreSeen.push('waking');
       saveLocal(s);
       ui.scene('The First Waking', [
@@ -42,9 +50,7 @@ export function showTitle(g: GameScene) {
         'A cracked plaque at your feet says BEARER. The sword beside it fits your hand like an old habit.',
         'Two figures wait by a cold hearth. "There you are," says the woman with the rope. "We thought the Archive forgot you too."',
         '"I forget things all the time," says the man with the lantern. "It\'s not so bad. Sorry, who are you?"',
-      ], () => {
-        ui.toast(isTouch() ? 'Walk to the Map Table and tap Use to choose where to go.' : 'Walk to the Map Table (WASD) and press E to choose where to go.', 6000);
-      }, 'Echoes of Eternity');
+      ], hint, 'Echoes of Eternity');
     } else {
       const away = Date.now() - s.lastPlayed;
       if (away > 1000 * 60 * 60 * 8) ui.toast('You\'re back. The Archive kept your place. Somebody kept the fire going.', 4000);
@@ -61,11 +67,12 @@ export function showTitle(g: GameScene) {
     ) : '',
     h('div', { class: 'stack' },
       btn({ label: has ? 'Continue' : 'Begin', primary: true, onClick: begin }),
-      btn({ label: 'I have a sync code', onClick: () => enterCode(g, () => { close(); showTitle(g); }) }),
+      CG ? '' : btn({ label: 'I have a sync code', onClick: () => enterCode(g, () => { close(); showTitle(g); }) }),
       h('div', { class: 'row center' }, btn({ label: 'Settings', small: true, onClick: () => openSettings(g) }), btn({ label: 'How to play', small: true, onClick: () => openHelp() })),
     ),
-    h('p', { class: 'fine' }, 'Your progress saves in this browser. A sync code carries it to your other devices. Best with headphones.'),
+    h('p', { class: 'fine' }, CG ? 'Your progress saves as you play. Best with headphones.' : 'Your progress saves in this browser. A sync code carries it to your other devices. Best with headphones.'),
   );
+  if (CG && !has) { begin(); return; }
   close = ui.open(content, { className: 'title-panel' });
 }
 
@@ -337,10 +344,10 @@ export function openSettings(g: GameScene) {
       toggle('showDamage', 'Damage numbers', 'Show numbers when you strike.'),
     ),
     h('h3', {}, 'Your save'),
-    h('p', { class: 'fine' }, `Level ${g.save.level}, ${g.save.expeditions} expeditions. ${g.save.sync.code ? 'Synced with a code.' : 'Saved only in this browser.'}`),
+    h('p', { class: 'fine' }, `Level ${g.save.level}, ${g.save.expeditions} guardians beaten. ${CG ? 'Saved as you play.' : g.save.sync.code ? 'Synced with a code.' : 'Saved only in this browser.'}`),
     h('div', { class: 'row' },
       btn({ label: 'Start over', danger: true, small: true, onClick: () => {
-        const c2 = ui.open(h('div', {}, h('h2', {}, 'Start over?'), h('p', { class: 'lede' }, 'This erases the save in this browser. A copy synced with a code stays in the cloud.'),
+        const c2 = ui.open(h('div', {}, h('h2', {}, 'Start over?'), h('p', { class: 'lede' }, CG ? 'This erases your saved progress. It can\'t be undone.' : 'This erases the save in this browser. A copy synced with a code stays in the cloud.'),
           h('div', { class: 'row' }, btn({ label: 'Keep my save', onClick: () => c2() }), btn({ label: 'Erase and start over', danger: true, onClick: () => { backupLocal(g.save); wipeLocal(); g.save = freshSave(); ui.closeAll(); g.quitToTitle(); } }))));
       } }),
       btn({ label: 'Done', primary: true, onClick: () => close() }),
@@ -367,7 +374,7 @@ export function openHelp() {
         row('Stances', '1, 2, 3', 'D-pad', 'Wheel'),
         row('Duo tech', 'V', 'RT', 'Wheel'),
         row('Use (Archive)', 'E or click', 'A', 'Use'),
-        row('Pause', 'Esc or P', 'Start', 'Pause button'),
+        row('Pause', CG ? 'P' : 'Esc or P', 'Start', 'Pause button'),
       ))),
     h('h3', {}, 'Break and Focus'),
     h('p', { class: 'fine' }, 'Every strike fills an enemy\'s break meter (the blue line). A broken enemy is stunned and takes 50% more damage. Breaking enemies, landing hits and dodging at the last moment fill your Focus. At half Focus, Focus Cut slows time and lets you draw a line through your enemies.'),

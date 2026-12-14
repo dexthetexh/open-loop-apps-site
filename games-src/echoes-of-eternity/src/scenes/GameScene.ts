@@ -12,6 +12,7 @@ import {
 } from '../save';
 import { ui } from '../ui';
 import * as menus from '../menus';
+import { CG, platform } from '../platform';
 
 export interface Offer { biome: BiomeId; mod: ModifierId; echo: Echo | null; danger: number; tier: number }
 export interface RunResult { outcome: 'victory' | 'retreat' | 'fall'; xp: number; levels: number; fragments: number; ingredients: Record<string, number>; biome: BiomeId; regionDelta: number; lore: string[]; trust: CompanionId[] }
@@ -98,6 +99,7 @@ export class GameScene extends Phaser.Scene {
 
   create() {
     document.getElementById('loading')?.remove();
+    platform.loaded();
     this.bank = new AnimBank(this);
     this.gGround = this.add.graphics().setDepth(-450);
     this.gDust = this.add.graphics().setDepth(90000);
@@ -267,20 +269,23 @@ export class GameScene extends Phaser.Scene {
     const fire = this.glow(360, 470, 70, 0xff9a4a, 0.28, 10);
     this.tweens.add({ targets: fire, alpha: { from: 0.2, to: 0.34 }, duration: 260, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     this.glow(360, 470, 18, 0xffd08a, 0.6, 30);
-    // Sync stone
-    this.box(600, 560, 34, 34, 90, 0x3d4a66, 0x232c42, 0x2f3a55);
-    const st = this.glow(617, 577, 30, 0x7ff3ff, 0.25, 96);
-    this.tweens.add({ targets: st, alpha: { from: 0.12, to: 0.32 }, duration: 1800, yoyo: true, repeat: -1 });
+    // Sync stone (not in the CrazyGames build, where the platform keeps the save)
+    if (!CG) {
+      this.box(600, 560, 34, 34, 90, 0x3d4a66, 0x232c42, 0x2f3a55);
+      const st = this.glow(617, 577, 30, 0x7ff3ff, 0.25, 96);
+      this.tweens.add({ targets: st, alpha: { from: 0.12, to: 0.32 }, duration: 1800, yoyo: true, repeat: -1 });
+    }
     // Pillars for the bigger hall.
     for (const [px, py] of [[180, 180], [540, 180], [180, 540]]) this.addPillar(px, py);
     this.props = [
       { id: 'map', x: 360, y: 260, label: 'The Map Table' },
       { id: 'hearth', x: 360, y: 470, label: 'The Hearth' },
       { id: 'shelves', x: 110, y: 110, label: 'The Shelves' },
-      { id: 'stone', x: 617, y: 577, label: 'The Sync Stone' },
+      ...(CG ? [] : [{ id: 'stone' as const, x: 617, y: 577, label: 'The Sync Stone' }]),
     ];
     // colliders for the props
-    this.pillars.push({ x: 360, y: 260, r: 62 }, { x: 360, y: 470, r: 34 }, { x: 617, y: 577, r: 26 });
+    this.pillars.push({ x: 360, y: 260, r: 62 }, { x: 360, y: 470, r: 34 });
+    if (!CG) this.pillars.push({ x: 617, y: 577, r: 26 });
     this.computeStats(null);
     this.spawnPlayer(380, 640);
     const party = availableCompanions(this.save);
@@ -499,6 +504,7 @@ export class GameScene extends Phaser.Scene {
     if (this.barkText && this.barkWho) this.barkText.setPosition(isoX(this.barkWho.x, this.barkWho.y), isoY(this.barkWho.x, this.barkWho.y) - 92);
     input.update();
     audio.tick(dtReal);
+    platform.setPlaying(this.mode !== 'title' && !!this.player && !this.paused && !ui.isOpen);
     if (this.mode === 'title' || !this.player) { this.drawDust(dtReal); return; }
     if (this.paused || ui.isOpen) {
       this.anims.globalTimeScale = this.mode === 'hub' ? 1 : 0;
@@ -1092,6 +1098,7 @@ export class GameScene extends Phaser.Scene {
     if (e.kind === 'mourner') this.save.flags['mourner-down'] = true;
     // clear any adds
     for (const o of this.enemies) if (!o.dead && o !== e) this.killEnemy(o);
+    platform.happy();
     this.time.delayedCall(1800, () => this.endRun('victory'));
   }
 
@@ -1677,7 +1684,7 @@ export class GameScene extends Phaser.Scene {
 
   async trySync(manual = false) {
     const s = this.save;
-    if (!s.sync.code) return null;
+    if (CG || !s.sync.code) return null;
     const res = await syncPush(s);
     if (res.ok) { s.sync.rev = res.rev; s.sync.at = Date.now(); saveLocal(s, false); if (manual) ui.toast('Synced.'); }
     else if ('conflict' in res && res.conflict) { menus.syncConflict(this, res.server); }

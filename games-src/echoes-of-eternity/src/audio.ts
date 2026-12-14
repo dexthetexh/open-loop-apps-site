@@ -1,3 +1,4 @@
+import { platform } from './platform';
 /**
  * All sound is synthesised with WebAudio, so the game ships no audio files.
  * A slow drone per place, bell tones for memory and loss, short noises for combat.
@@ -27,7 +28,7 @@ class Audio {
     if (!AC) return;
     this.ctx = new AC() as AudioContext;
     this.master = this.ctx.createGain();
-    this.master.gain.value = this.volume;
+    this.master.gain.value = platform.muted ? 0 : this.volume;
     this.master.connect(this.ctx.destination);
     this.sfxBus = this.ctx.createGain();
     this.sfxBus.connect(this.master);
@@ -44,7 +45,7 @@ class Audio {
   setVolumes(volume: number, music: number) {
     this.volume = volume; this.music = music;
     if (!this.ctx) return;
-    this.master.gain.setTargetAtTime(volume, this.ctx.currentTime, 0.05);
+    this.master.gain.setTargetAtTime(platform.muted ? 0 : volume, this.ctx.currentTime, 0.05);
     this.musicBus.gain.setTargetAtTime(music, this.ctx.currentTime, 0.2);
   }
 
