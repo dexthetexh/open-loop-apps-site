@@ -35,6 +35,9 @@ const DEBUG = /[?&]debug\b/.test(location.search);
 // Test-only switches. They work only on preview copies (pages.dev or localhost), never on the live site.
 const CHEATS = DEBUG && (/^[^.]+\.[^.]+\.pages\.dev$/.test(location.hostname) || location.hostname === 'localhost');
 const cheat = (k: string) => CHEATS && new RegExp(`[?&]${k}\\b`).test(location.search);
+// Preview-only switch for store images: no HUD, toasts or debug text, and a closer camera.
+const PHOTO = cheat('photo');
+if (PHOTO) document.body.classList.add('photo');
 
 export class GameScene extends Phaser.Scene {
   bank!: AnimBank;
@@ -124,6 +127,7 @@ export class GameScene extends Phaser.Scene {
     const w = this.scale.width, h = this.scale.height;
     // Portrait phones: show less of the room so the hero and enemies stay readable (camera follows the player).
     this.baseZoom = h > w ? clamp(Math.min(w / 620, h / 900), 0.7, 1.7) : clamp(Math.min(w / 1100, h / 640), 0.48, 1.7);
+    if (PHOTO) this.baseZoom *= 1.35; // preview-only: tighter framing for store images
     this.cameras.main.setZoom(this.baseZoom);
   }
 
@@ -532,7 +536,7 @@ export class GameScene extends Phaser.Scene {
     this.drawDust(dt);
     this.updateCamera(dtReal);
     this.updateHud();
-    if (DEBUG) this.drawDebug();
+    if (DEBUG && !PHOTO) this.drawDebug();
   }
 
   drawDebug() {
@@ -540,7 +544,7 @@ export class GameScene extends Phaser.Scene {
     if (!el) { el = document.createElement('pre'); el.id = 'dbg'; el.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;margin:0;padding:6px 8px;font:11px monospace;color:#9ff;background:rgba(0,0,0,.7);pointer-events:none;white-space:pre'; document.body.appendChild(el); }
     const r = this.run;
     const en = this.enemies.map((e) => `${e.kind}${e.dead ? '†' : ''}${e.spawnT > 0 ? '~' : ''}${e.finisher ? '!' : ''}@${Math.round(e.x)},${Math.round(e.y)} hp${Math.round(e.hp)} ${e.state}`).join('\n  ');
-    el.textContent = `mode ${this.mode} paused ${this.paused} ui ${ui.isOpen} ts ${this.timeScale.toFixed(2)} fps ${Math.round(this.game.loop.actualFps)}\n` +
+    el.textContent = `${platform.debug} mode ${this.mode} paused ${this.paused} ui ${ui.isOpen} ts ${this.timeScale.toFixed(2)} fps ${Math.round(this.game.loop.actualFps)}\n` +
       (r ? `room ${r.room} wave ${r.wave}/${r.waves.length} pending ${r.pending} cleared ${r.cleared} door ${r.doorOpen} ended ${r.ended} kills ${r.kills}\n` : '') +
       `player ${Math.round(this.player?.x ?? 0)},${Math.round(this.player?.y ?? 0)} ${this.player?.state} hp ${Math.round(this.player?.hp ?? 0)}\nenemies ${this.enemies.length}\n  ${en}`;
   }

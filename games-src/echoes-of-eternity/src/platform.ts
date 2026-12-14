@@ -7,6 +7,7 @@ import { isTouch, setTouchOverride } from './input';
 export const CG: boolean = import.meta.env.VITE_TARGET === 'crazygames';
 
 let sdk: any = null;
+let envName = CG ? 'none' : 'web';
 let playing = false;
 let muted = false;
 const muteListeners: ((m: boolean) => void)[] = [];
@@ -24,6 +25,7 @@ async function connect() {
   const S = (window as any).CrazyGames?.SDK;
   if (!S) return;
   try { await S.init(); } catch { return; }
+  envName = String(S.environment);
   if (S.environment !== 'crazygames' && S.environment !== 'local') return;
   sdk = S;
   safe(() => sdk.game.loadingStart());
@@ -58,6 +60,8 @@ export const platform = {
   /** A real achievement, such as laying a guardian to rest. */
   happy() { if (sdk) safe(() => sdk.game.happytime()); },
   get muted() { return muted; },
+  /** For the debug overlay: where the SDK says it is, and whether gameplay is reported as running. */
+  get debug() { return `sdk ${envName}${sdk ? (playing ? ' playing' : ' stopped') : ''}${sdk && muted ? ' muted' : ''}`; },
   onMute(f: (m: boolean) => void) { muteListeners.push(f); },
 };
 
