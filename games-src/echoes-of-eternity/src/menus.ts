@@ -428,7 +428,7 @@ export function showSummary(g: GameScene, r: RunResult, done: () => void) {
   const s = g.save;
   let close = () => {};
   const title = r.outcome === 'victory' ? 'The guardian rests' : r.outcome === 'retreat' ? 'You come home early' : 'You fall';
-  const lede = r.outcome === 'victory' ? `The air in ${BIOMES[r.biome].name} sits a little lighter. So do you.` : r.outcome === 'retreat' ? 'You walk home with what you found. Discretion, valour, and so on.' : 'Cold stone, familiar ceiling. The Archive remembered you again. What you carried is gone. What you learned stays.';
+  const lede = r.outcome === 'victory' ? `The air in the ${BIOMES[r.biome].name} sits a little lighter. So do you.` : r.outcome === 'retreat' ? 'You walk home with what you found. Discretion, valour, and so on.' : 'Cold stone, familiar ceiling. The Archive remembered you again. What you carried is gone. What you learned stays.';
   const ing = Object.entries(r.ingredients);
   close = ui.open(h('div', {},
     h('h2', {}, title),
