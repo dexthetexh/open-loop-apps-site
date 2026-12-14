@@ -32,7 +32,7 @@ const SQ2 = Math.SQRT2;
 
 const DEBUG = /[?&]debug\b/.test(location.search);
 // Test-only switches. They work only on preview copies (pages.dev or localhost), never on the live site.
-const CHEATS = DEBUG && (/\.pages\.dev$/.test(location.hostname) || location.hostname === 'localhost');
+const CHEATS = DEBUG && (/^[^.]+\.[^.]+\.pages\.dev$/.test(location.hostname) || location.hostname === 'localhost');
 const cheat = (k: string) => CHEATS && new RegExp(`[?&]${k}\\b`).test(location.search);
 
 export class GameScene extends Phaser.Scene {
