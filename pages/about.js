@@ -83,7 +83,10 @@ export default function About() {
         </ul>
 
         <h2 className="h2">Out now</h2>
-        <p>{WEB_GAMES.length} games you can play right now.</p>
+        <p>
+          {WEB_GAMES.length} games you can play right now, including{" "}
+          <Link href="/games/echoes-of-eternity">Echoes of Eternity</Link>, an isometric action RPG.
+        </p>
         <p>
           <Link className="btn btnPrimary" href="/games">
             All games
